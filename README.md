@@ -138,3 +138,7 @@ tools/
 - **Global hotkey conflicts** are detected with a temporary Xlib error handler.
   If another client already owns `Super+Space`, the shell logs a warning and
   the panel button still opens the launcher.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
