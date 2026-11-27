@@ -10,6 +10,8 @@ from . import __version__
 from .app import Shell
 from .config import DEFAULT_PATH, load_config
 
+log = logging.getLogger(__name__)
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -34,7 +36,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     cfg = load_config(args.config)
-    Shell(cfg).run()
+    try:
+        shell = Shell(cfg)
+    except RuntimeError as exc:
+        log.error("%s", exc)
+        return 1
+    shell.run()
     return 0
 
 

@@ -12,9 +12,11 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 from . import __version__, theme  # noqa: E402
 from .config import ShellConfig  # noqa: E402
+from .desktop import Desktop  # noqa: E402
 from .hotkeys import Hotkey  # noqa: E402
 from .launcher import Launcher  # noqa: E402
 from .panel.panel import Panel  # noqa: E402
+from .session import SingleInstance, install_signal_handlers  # noqa: E402
 from .x11 import X11  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -25,25 +27,45 @@ class Shell:
         self.cfg = cfg
         Gtk.init(None)
 
-        self.screen = Gdk.Screen.get_default()
-        if self.screen is None:
-            raise RuntimeError("cannot open display")
+        self._lock = SingleInstance()
+        if not self._lock.acquire():
+            raise RuntimeError("another deshell instance is already running")
 
-        theme.install(self.screen, cfg.theme)
-        self.x11 = X11()
-        self.panel = Panel(cfg.panel, self.x11)
-        self.launcher = Launcher(cfg.launcher)
-        self.panel.on_launcher = self.launcher.toggle
-        self.hotkey = Hotkey(cfg.launcher.hotkey, self.launcher.toggle)
-        self.hotkey.start()
+        try:
+            self.screen = Gdk.Screen.get_default()
+            if self.screen is None:
+                raise RuntimeError("cannot open display")
+
+            theme.install(self.screen, cfg.theme)
+            self.x11 = X11()
+
+            self.desktop = Desktop(cfg.desktop, cfg.theme)
+            self.panel = Panel(cfg.panel, self.x11)
+            self.launcher = Launcher(cfg.launcher)
+            self.panel.on_launcher = self.launcher.toggle
+
+            self.hotkey = Hotkey(cfg.launcher.hotkey, self.launcher.toggle)
+            self.hotkey.start()
+
+            install_signal_handlers(self.quit)
+        except Exception:
+            self._lock.release()
+            raise
 
         display = Gdk.Display.get_default()
         name = display.get_name() if display is not None else "?"
         log.info("deshell %s on display %s", __version__, name)
 
     def run(self) -> None:
+        # The desktop goes first so the panel is stacked above it even before
+        # the window manager has applied the DESKTOP hint.
+        self.desktop.show_all()
         self.panel.show_all()
         try:
             Gtk.main()
         finally:
+            self._lock.release()
             self.x11.close()
+
+    def quit(self) -> None:
+        Gtk.main_quit()

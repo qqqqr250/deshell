@@ -47,10 +47,18 @@ class LauncherConfig:
 
 
 @dataclass
+class DesktopConfig:
+    wallpaper: str = ""  # empty means the generated gradient
+    top_color: str = "#232a3a"
+    bottom_color: str = "#0f1218"
+
+
+@dataclass
 class ShellConfig:
     panel: PanelConfig = field(default_factory=PanelConfig)
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     launcher: LauncherConfig = field(default_factory=LauncherConfig)
+    desktop: DesktopConfig = field(default_factory=DesktopConfig)
 
 
 DEFAULT_TOML = """\
@@ -78,6 +86,12 @@ font_size = "10.5pt"
 hotkey = "<Super>space"
 width = 720
 height = 520
+
+[desktop]
+# Leave empty to use the generated gradient.
+wallpaper = ""
+top_color = "#232a3a"
+bottom_color = "#0f1218"
 """
 
 

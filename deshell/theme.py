@@ -88,7 +88,9 @@ CSS_TEMPLATE = """\
 }}
 
 #launcher {{
-    background-color: rgba(24, 26, 32, 0.97);
+    /* Opaque rather than translucent: without a blur-behind compositor,
+       alpha here only leaks hard window edges through the card. */
+    background-color: #181a20;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
 }}
@@ -133,14 +135,19 @@ CSS_TEMPLATE = """\
 """
 
 
-def _rgba(hex_colour: str, alpha: float) -> str:
-    value = hex_colour.lstrip("#")
+def parse_colour(hex_colour: str, fallback: tuple[int, int, int] = (122, 162, 247)) -> tuple[int, int, int]:
+    """Turn ``#rrggbb`` or ``#rgb`` into an ``(r, g, b)`` tuple of 0-255 ints."""
+    value = (hex_colour or "").lstrip("#")
     if len(value) == 3:
         value = "".join(ch * 2 for ch in value)
     try:
-        red, green, blue = (int(value[i : i + 2], 16) for i in (0, 2, 4))
+        return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
     except (ValueError, IndexError):
-        red, green, blue = (122, 162, 247)
+        return fallback
+
+
+def _rgba(hex_colour: str, alpha: float) -> str:
+    red, green, blue = parse_colour(hex_colour)
     return f"rgba({red}, {green}, {blue}, {alpha})"
 
 
