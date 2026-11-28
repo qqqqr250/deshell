@@ -41,6 +41,8 @@ fi
 
 export DISPLAY="$DISP"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+# Power actions must never reach the real logind/session from the sandbox.
+export DESHELL_SANDBOX=1
 
 # A fresh session bus keeps xfconf/xfwm4 from reading or writing the real
 # desktop's settings while we experiment.

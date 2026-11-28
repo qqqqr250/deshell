@@ -7,6 +7,8 @@ pieces a desktop environment needs on top of an existing window manager:
 - workspace switcher and taskbar backed by libwnck
 - a searchable application launcher with a global hotkey
 - a wallpaper/desktop layer
+- volume and battery indicators with popup controls
+- a power menu that goes through logind
 - single-instance protection and clean shutdown
 
 It is designed to run **inside a nested Xephyr server** while it is being
@@ -20,7 +22,7 @@ developed, so the real session is never touched.
 | M1 | Workspace pills, taskbar, config, theme | done |
 | M2 | Launcher, ranking search, `Super+Space` grab | done |
 | M3 | Wallpaper layer, single instance, signals, tests | done |
-| M4 | Battery, volume, power menu | planned |
+| M4 | Battery, volume, power menu | done |
 | M5 | Notification daemon | planned |
 | M6 | XEmbed system tray | planned |
 
@@ -47,7 +49,9 @@ DESHELL_SCREEN=1280x800 ./run-nested.sh
 ```
 
 Inside the nested server the script starts a private D-Bus session, `xfwm4`
-with compositing, then the shell. Screenshots of the nested display:
+with compositing, then the shell. Power actions are refused while
+`DESHELL_SANDBOX=1` is set (the harness sets it), so a test can never suspend
+or power off the real machine. Screenshots of the nested display:
 
 ```sh
 DISPLAY=:1 tools/shot.py /tmp/deshell.png
@@ -73,7 +77,7 @@ height = 34
 margin = 0              # outer gap, 0 = edge to edge
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["clock"]
+right = ["volume", "battery", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
@@ -97,6 +101,14 @@ bottom_color = "#0f1218"
 
 Panel modules are pluggable: add a class to `deshell/panel/modules/` and
 register it in `BUILTIN`. Unknown module names are skipped with a warning.
+Available modules: `launcher`, `workspaces`, `tasklist`, `clock`, `volume`,
+`battery`, `power`.
+
+Volume uses `pactl` against the running PulseAudio/PipeWire server and updates
+live when the sink changes. Battery reads `/sys/class/power_supply` and hides
+itself on machines without a battery. The power menu calls logind over D-Bus
+(`Suspend`, `Reboot`, `PowerOff`, `Lock`), and falls back to the session
+manager for log out.
 
 ## Tests
 
@@ -105,7 +117,8 @@ python3 -m unittest discover -s tests -t .
 ```
 
 The tests cover config merging/validation, colour parsing and CSS generation,
-accelerator parsing and launcher match ranking. They need no display.
+accelerator parsing, launcher match ranking, battery sysfs parsing, volume
+formatting and logind argument handling. They need no display.
 
 ## Layout
 
@@ -119,10 +132,13 @@ deshell/
 ├── hotkeys.py         XGrabKey on a private connection + GLib bridge
 ├── launcher.py        app grid, ranking search, launching
 ├── desktop.py         wallpaper / gradient surface
+├── logind.py          power actions over D-Bus, sandbox guard
 ├── session.py         single-instance lock, signal handling
 └── panel/
     ├── panel.py       dock window, layout, strut application
-    └── modules/       clock, workspaces, tasklist, launcher button
+    ├── popup.py       popup surface below the panel
+    └── modules/       clock, workspaces, tasklist, launcher, volume,
+                       battery, power
 tools/
 ├── shot.py            root-window screenshot
 └── xsend.py           XTest input synthesis for tests
@@ -138,6 +154,11 @@ tools/
 - **Global hotkey conflicts** are detected with a temporary Xlib error handler.
   If another client already owns `Super+Space`, the shell logs a warning and
   the panel button still opens the launcher.
+- **Panel popups** are override-redirect `POPUP` windows, not `Gtk.Popover`.
+  GTK3 renders popovers as children of their toplevel, so inside a 34px panel
+  they would be clipped to the bar. The popup grabs the seat with
+  `owner_events=True`: clicks on its own controls reach them, and clicks
+  anywhere else dismiss it.
 
 ## License
 

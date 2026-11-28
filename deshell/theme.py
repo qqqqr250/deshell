@@ -132,6 +132,79 @@ CSS_TEMPLATE = """\
     font-size: 10pt;
     padding: 10px 4px;
 }}
+
+/* Status indicators: battery, volume and the power button. */
+.indicator {{
+    padding: 0 6px;
+    color: {foreground};
+}}
+
+.indicator-value {{
+    font-size: 9pt;
+    color: {foreground};
+}}
+
+#volume-button,
+#power-button {{
+    padding: 3px 6px;
+}}
+
+/* Popup surface shared by volume and power. The window itself stays
+   transparent so the rounded card keeps transparent corners. */
+#volume-popup,
+#power-popup {{
+    background-color: transparent;
+}}
+
+.popup-card {{
+    background-color: #181a20;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+}}
+
+.popup-card button {{
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: {foreground};
+}}
+
+.power-item {{
+    padding: 8px 10px;
+    border-radius: 8px;
+}}
+
+.power-item:hover {{
+    background-color: rgba(255, 255, 255, 0.08);
+}}
+
+.power-danger {{
+    color: #f7768e;
+}}
+
+.popup-card scale trough {{
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    min-height: 6px;
+}}
+
+.popup-card scale highlight {{
+    background-color: {accent};
+    border-radius: 4px;
+}}
+
+.popup-card scale slider {{
+    background-color: #e6e8ee;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-width: 14px;
+    min-height: 14px;
+    border-radius: 7px;
+}}
 """
 
 

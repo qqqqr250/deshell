@@ -25,7 +25,9 @@ class PanelConfig:
     margin: int = 0  # outer gap; 0 means edge to edge
     left: list[str] = field(default_factory=lambda: ["launcher", "workspaces"])
     center: list[str] = field(default_factory=lambda: ["tasklist"])
-    right: list[str] = field(default_factory=lambda: ["clock"])
+    right: list[str] = field(
+        default_factory=lambda: ["volume", "battery", "clock", "power"]
+    )
 
 
 @dataclass
@@ -71,7 +73,7 @@ height = 34
 margin = 0
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["clock"]
+right = ["volume", "battery", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
