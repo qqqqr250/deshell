@@ -56,11 +56,21 @@ class DesktopConfig:
 
 
 @dataclass
+class NotificationsConfig:
+    enabled: bool = True
+    timeout: int = 6000  # milliseconds used when the client sends -1
+    max_visible: int = 3
+
+
+@dataclass
 class ShellConfig:
     panel: PanelConfig = field(default_factory=PanelConfig)
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     launcher: LauncherConfig = field(default_factory=LauncherConfig)
     desktop: DesktopConfig = field(default_factory=DesktopConfig)
+    notifications: NotificationsConfig = field(
+        default_factory=NotificationsConfig
+    )
 
 
 DEFAULT_TOML = """\
@@ -94,6 +104,11 @@ height = 520
 wallpaper = ""
 top_color = "#232a3a"
 bottom_color = "#0f1218"
+
+[notifications]
+enabled = true
+timeout = 6000        # ms used when a client asks for the server default
+max_visible = 3
 """
 
 
@@ -120,6 +135,8 @@ def _validate(cfg: ShellConfig) -> None:
     panel.margin = max(0, int(panel.margin))
     cfg.launcher.width = max(360, int(cfg.launcher.width))
     cfg.launcher.height = max(240, int(cfg.launcher.height))
+    cfg.notifications.timeout = max(0, int(cfg.notifications.timeout))
+    cfg.notifications.max_visible = max(1, int(cfg.notifications.max_visible))
 
 
 def load_config(path: str | os.PathLike | None = None) -> ShellConfig:

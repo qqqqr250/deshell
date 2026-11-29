@@ -205,6 +205,72 @@ CSS_TEMPLATE = """\
     min-height: 14px;
     border-radius: 7px;
 }}
+
+/* Notification toasts: one override-redirect window per toast. */
+#notification-window {{
+    background-color: transparent;
+}}
+
+.notification-card {{
+    background-color: #1c1e26;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
+    padding: 12px 14px;
+}}
+
+.notification-card.critical {{
+    border-left: 3px solid #f7768e;
+}}
+
+.notification-card button {{
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: {foreground};
+    min-height: 0;
+    min-width: 0;
+}}
+
+.notification-app {{
+    color: {muted};
+    font-size: 9pt;
+    font-weight: 600;
+}}
+
+.notification-summary {{
+    color: {foreground};
+    font-size: 10.5pt;
+    font-weight: 600;
+}}
+
+.notification-body {{
+    color: {muted};
+    font-size: 10pt;
+}}
+
+.notification-close {{
+    padding: 0 5px;
+    border-radius: 6px;
+    color: {muted};
+}}
+
+.notification-close:hover {{
+    background-color: rgba(255, 255, 255, 0.10);
+    color: {foreground};
+}}
+
+.notification-action {{
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: {accent};
+    background-color: {accent_weak};
+}}
+
+.notification-action:hover {{
+    background-color: {accent_soft};
+}}
 """
 
 
@@ -228,6 +294,7 @@ def build_css(theme: ThemeConfig) -> str:
     return CSS_TEMPLATE.format(
         accent=theme.accent,
         accent_soft=_rgba(theme.accent, 0.20),
+        accent_weak=_rgba(theme.accent, 0.14),
         background=theme.background,
         foreground=theme.foreground,
         muted=theme.muted,

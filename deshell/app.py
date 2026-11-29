@@ -15,6 +15,8 @@ from .config import ShellConfig  # noqa: E402
 from .desktop import Desktop  # noqa: E402
 from .hotkeys import Hotkey  # noqa: E402
 from .launcher import Launcher  # noqa: E402
+from .notification_ui import NotificationStack  # noqa: E402
+from .notifications import NotificationServer  # noqa: E402
 from .panel.panel import Panel  # noqa: E402
 from .session import SingleInstance, install_signal_handlers  # noqa: E402
 from .x11 import X11  # noqa: E402
@@ -47,6 +49,22 @@ class Shell:
             self.hotkey = Hotkey(cfg.launcher.hotkey, self.launcher.toggle)
             self.hotkey.start()
 
+            self.notification_stack = None
+            self.notification_server = None
+            if cfg.notifications.enabled:
+                stack = NotificationStack(
+                    cfg.notifications.max_visible,
+                    cfg.panel.height if cfg.panel.position == "bottom" else 0,
+                )
+                server = NotificationServer(cfg.notifications.timeout)
+                server.on_notify = stack.show
+                server.on_close = stack.remove
+                stack.on_dismiss = server.close
+                stack.on_action = server.invoke_action
+                server.start()
+                self.notification_stack = stack
+                self.notification_server = server
+
             install_signal_handlers(self.quit)
         except Exception:
             self._lock.release()
@@ -64,6 +82,8 @@ class Shell:
         try:
             Gtk.main()
         finally:
+            if self.notification_server is not None:
+                self.notification_server.stop()
             self._lock.release()
             self.x11.close()
 

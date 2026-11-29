@@ -4,6 +4,7 @@
     DISPLAY=:1 tools/xsend.py key super+space
     DISPLAY=:1 tools/xsend.py type "thun"
     DISPLAY=:1 tools/xsend.py click 683 200
+    DISPLAY=:1 tools/xsend.py move 683 200
     DISPLAY=:1 tools/xsend.py key Return
 
 Only used for testing the shell in the nested server.
@@ -113,6 +114,10 @@ def click(display, x: int, y: int) -> None:
     _xtst.XTestFakeButtonEvent(display, 1, False, 0)
 
 
+def move(display, x: int, y: int) -> None:
+    _xtst.XTestFakeMotionEvent(display, -1, x, y, 0)
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
@@ -129,6 +134,8 @@ def main() -> int:
             type_text(display, sys.argv[2])
         elif mode == "click":
             click(display, int(sys.argv[2]), int(sys.argv[3]))
+        elif mode == "move":
+            move(display, int(sys.argv[2]), int(sys.argv[3]))
         else:
             print(f"xsend: unknown mode {mode!r}", file=sys.stderr)
             return 2

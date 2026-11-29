@@ -9,6 +9,7 @@ pieces a desktop environment needs on top of an existing window manager:
 - a wallpaper/desktop layer
 - volume and battery indicators with popup controls
 - a power menu that goes through logind
+- a notification daemon with toast windows
 - single-instance protection and clean shutdown
 
 It is designed to run **inside a nested Xephyr server** while it is being
@@ -23,7 +24,7 @@ developed, so the real session is never touched.
 | M2 | Launcher, ranking search, `Super+Space` grab | done |
 | M3 | Wallpaper layer, single instance, signals, tests | done |
 | M4 | Battery, volume, power menu | done |
-| M5 | Notification daemon | planned |
+| M5 | Notification daemon | done |
 | M6 | XEmbed system tray | planned |
 
 ## Requirements
@@ -97,6 +98,11 @@ height = 520
 wallpaper = ""          # empty = generated gradient
 top_color = "#232a3a"
 bottom_color = "#0f1218"
+
+[notifications]
+enabled = true
+timeout = 6000          # ms used when a client asks for the server default
+max_visible = 3
 ```
 
 Panel modules are pluggable: add a class to `deshell/panel/modules/` and
@@ -110,6 +116,16 @@ itself on machines without a battery. The power menu calls logind over D-Bus
 (`Suspend`, `Reboot`, `PowerOff`, `Lock`), and falls back to the session
 manager for log out.
 
+The shell also implements `org.freedesktop.Notifications`. Toasts appear in
+the bottom-right corner, stack up to `max_visible`, support actions, urgency
+and markup, and pause their timeout while hovered. Send one from the nested
+session with:
+
+```sh
+DBUS_SESSION_BUS_ADDRESS=$(tr '\0' '\n' < /proc/$(pgrep -f '[p]ython3 -m deshell')/environ \
+  | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p') notify-send "Title" "Body"
+```
+
 ## Tests
 
 ```sh
@@ -118,7 +134,8 @@ python3 -m unittest discover -s tests -t .
 
 The tests cover config merging/validation, colour parsing and CSS generation,
 accelerator parsing, launcher match ranking, battery sysfs parsing, volume
-formatting and logind argument handling. They need no display.
+formatting, logind argument handling and notification parsing/timeouts. They
+need no display.
 
 ## Layout
 
@@ -133,6 +150,8 @@ deshell/
 ├── launcher.py        app grid, ranking search, launching
 ├── desktop.py         wallpaper / gradient surface
 ├── logind.py          power actions over D-Bus, sandbox guard
+├── notifications.py   org.freedesktop.Notifications service
+├── notification_ui.py toast windows and stacking
 ├── session.py         single-instance lock, signal handling
 └── panel/
     ├── panel.py       dock window, layout, strut application
@@ -159,6 +178,10 @@ tools/
   they would be clipped to the bar. The popup grabs the seat with
   `owner_events=True`: clicks on its own controls reach them, and clicks
   anywhere else dismiss it.
+- **Notifications** are owned with `DO_NOT_QUEUE`, so an already running
+  daemon (xfce4-notifyd, dunst) keeps the name and the shell only logs that it
+  stepped aside. Toast windows never take focus, so typing continues in the
+  active application.
 
 ## License
 
