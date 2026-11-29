@@ -82,6 +82,7 @@ class Shell:
         try:
             Gtk.main()
         finally:
+            self.panel.shutdown()
             if self.notification_server is not None:
                 self.notification_server.stop()
             self._lock.release()

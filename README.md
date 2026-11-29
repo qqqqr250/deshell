@@ -10,6 +10,7 @@ pieces a desktop environment needs on top of an existing window manager:
 - volume and battery indicators with popup controls
 - a power menu that goes through logind
 - a notification daemon with toast windows
+- an XEmbed system tray
 - single-instance protection and clean shutdown
 
 It is designed to run **inside a nested Xephyr server** while it is being
@@ -25,7 +26,7 @@ developed, so the real session is never touched.
 | M3 | Wallpaper layer, single instance, signals, tests | done |
 | M4 | Battery, volume, power menu | done |
 | M5 | Notification daemon | done |
-| M6 | XEmbed system tray | planned |
+| M6 | XEmbed system tray | done |
 
 ## Requirements
 
@@ -78,7 +79,7 @@ height = 34
 margin = 0              # outer gap, 0 = edge to edge
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["volume", "battery", "clock", "power"]
+right = ["volume", "battery", "tray", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
@@ -108,7 +109,7 @@ max_visible = 3
 Panel modules are pluggable: add a class to `deshell/panel/modules/` and
 register it in `BUILTIN`. Unknown module names are skipped with a warning.
 Available modules: `launcher`, `workspaces`, `tasklist`, `clock`, `volume`,
-`battery`, `power`.
+`battery`, `tray`, `power`.
 
 Volume uses `pactl` against the running PulseAudio/PipeWire server and updates
 live when the sink changes. Battery reads `/sys/class/power_supply` and hides
@@ -126,6 +127,14 @@ DBUS_SESSION_BUS_ADDRESS=$(tr '\0' '\n' < /proc/$(pgrep -f '[p]ython3 -m deshell
   | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p') notify-send "Title" "Body"
 ```
 
+The `tray` module implements the XEmbed system tray protocol, so nm-applet,
+blueman and other classic tray clients dock into the panel. Test it without
+installing anything:
+
+```sh
+DISPLAY=:1 tools/tray_client.py 30
+```
+
 ## Tests
 
 ```sh
@@ -134,8 +143,8 @@ python3 -m unittest discover -s tests -t .
 
 The tests cover config merging/validation, colour parsing and CSS generation,
 accelerator parsing, launcher match ranking, battery sysfs parsing, volume
-formatting, logind argument handling and notification parsing/timeouts. They
-need no display.
+formatting, logind argument handling, notification parsing/timeouts and tray
+selection naming. They need no display.
 
 ## Layout
 
@@ -152,14 +161,16 @@ deshell/
 ├── logind.py          power actions over D-Bus, sandbox guard
 ├── notifications.py   org.freedesktop.Notifications service
 ├── notification_ui.py toast windows and stacking
+├── tray.py            XEmbed tray selection manager
 ├── session.py         single-instance lock, signal handling
 └── panel/
     ├── panel.py       dock window, layout, strut application
     ├── popup.py       popup surface below the panel
     └── modules/       clock, workspaces, tasklist, launcher, volume,
-                       battery, power
+                       battery, tray, power
 tools/
 ├── shot.py            root-window screenshot
+├── tray_client.py     Gtk.StatusIcon tray client for testing
 └── xsend.py           XTest input synthesis for tests
 ```
 
@@ -182,6 +193,12 @@ tools/
   daemon (xfce4-notifyd, dunst) keeps the name and the shell only logs that it
   stepped aside. Toast windows never take focus, so typing continues in the
   active application.
+- **The tray** owns `_NET_SYSTEM_TRAY_S<n>` on a private Xlib connection that
+  a thread polls for dock requests, because PyGObject does not expose
+  `gdk_window_add_filter`. The manager advertises the panel's visual via
+  `_NET_SYSTEM_TRAY_VISUAL`; without it clients realise on the system visual,
+  fail to match the RGBA socket and re-realise forever. If another tray
+  manager already owns the selection, the module stays hidden.
 
 ## License
 

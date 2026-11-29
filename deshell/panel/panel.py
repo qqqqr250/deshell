@@ -29,6 +29,7 @@ class Panel(Gtk.Window):
         self._strut_idle: int | None = None
         self._last_alloc: tuple[int, int] | None = None
         self._geometry = None
+        self._modules: list[Gtk.Widget] = []
         # Set by the shell once the launcher surface exists.
         self.on_launcher = None
 
@@ -92,6 +93,17 @@ class Panel(Gtk.Window):
                     continue
                 widget.get_style_context().add_class("panel-module")
                 box.pack_start(widget, False, False, 0)
+                self._modules.append(widget)
+
+    def shutdown(self) -> None:
+        """Give modules with background resources a chance to clean up."""
+        for widget in self._modules:
+            stop = getattr(widget, "shutdown", None)
+            if stop is not None:
+                try:
+                    stop()
+                except Exception:
+                    log.exception("module shutdown failed")
 
     def _place(self) -> None:
         screen = self.get_screen()

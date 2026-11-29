@@ -26,7 +26,7 @@ class PanelConfig:
     left: list[str] = field(default_factory=lambda: ["launcher", "workspaces"])
     center: list[str] = field(default_factory=lambda: ["tasklist"])
     right: list[str] = field(
-        default_factory=lambda: ["volume", "battery", "clock", "power"]
+        default_factory=lambda: ["volume", "battery", "tray", "clock", "power"]
     )
 
 
@@ -83,7 +83,7 @@ height = 34
 margin = 0
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["volume", "battery", "clock", "power"]
+right = ["volume", "battery", "tray", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
