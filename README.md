@@ -3,133 +3,113 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/qqqqr250/deshell)](https://github.com/qqqqr250/deshell/releases/latest)
 
-A small desktop shell for X11, written in Python 3 + GTK3. It provides the
-pieces a desktop environment needs on top of an existing window manager:
+deshell is a small **desktop shell for X11**. It draws the desktop layer and
+adds the pieces a desktop needs on top of an existing window manager: a panel,
+an application launcher, notifications, system controls and a system tray.
 
-- a dock panel that reserves screen space (EWMH struts)
-- workspace switcher and taskbar backed by libwnck
-- a searchable application launcher with a global hotkey
-- a wallpaper/desktop layer
-- volume and battery indicators with popup controls
-- a power menu that goes through logind
-- a notification daemon with toast windows
-- an XEmbed system tray
-- single-instance protection and clean shutdown
+It is **not** a window manager. It works next to Xfwm4, Mutter, i3, Openbox or
+any other window manager and only needs an X11 session.
 
-It is designed to run **inside a nested Xephyr server** while it is being
-developed, so the real session is never touched.
+![deshell panel, taskbar and tray](docs/screenshots/desktop.png)
 
-## Status
+## What you get
 
-| Milestone | Scope | State |
-|---|---|---|
-| M0 | Skeleton, nested harness, dock panel + struts | done |
-| M1 | Workspace pills, taskbar, config, theme | done |
-| M2 | Launcher, ranking search, `Super+Space` grab | done |
-| M3 | Wallpaper layer, single instance, signals, tests | done |
-| M4 | Battery, volume, power menu | done |
-| M5 | Notification daemon | done |
-| M6 | XEmbed system tray | done |
+| Feature | What it does |
+|---|---|
+| **Panel** | Top or bottom bar with workspaces, a taskbar, a clock and configurable modules. |
+| **Launcher** | Opens on `Super+Space`; search ranks name matches before keywords. |
+| **System controls** | Volume and battery indicators, plus a power menu through logind. |
+| **Notifications** | Implements `org.freedesktop.Notifications`; toasts stack, support actions, markup and urgency. |
+| **Tray** | XEmbed tray, so nm-applet, blueman and other classic applets dock into the panel. |
+| **Wallpaper** | An image or a generated gradient, kept behind normal windows. |
 
-## Screenshots
+Everything is Python 3 + GTK3, and the settings live in one TOML file.
 
-![Panel, taskbar, tray icons and a window](docs/screenshots/desktop.png)
+## Install
 
-![Launcher with a ranked search](docs/screenshots/launcher.png)
-
-![Volume popup](docs/screenshots/volume.png) ![Power menu](docs/screenshots/power.png)
-
-![Notification toasts](docs/screenshots/notifications.png)
-
-## Requirements
-
-Runtime (all present on a standard Linux Mint / Xfce install):
-
-- Python 3.11+ (for `tomllib`)
-- PyGObject with GTK 3, Gdk 3, GdkX11, Pango, Gio
-- libwnck 3 introspection (`Wnck`)
-
-Development only:
-
-- `Xephyr` for the nested test server
-- a window manager inside the nested server (the harness uses `xfwm4`)
-
-No pip packages, no `-dev` headers and no `sudo` are needed.
-
-## Download
-
-The shell is published as tagged GitHub releases:
-
-- [Latest release](https://github.com/qqqqr250/deshell/releases/latest)
-- [Source tarball for 0.1.1](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.1.1.tar.gz)
-- [All tags](https://github.com/qqqqr250/deshell/tags)
-- Clone: `git clone https://github.com/qqqqr250/deshell.git`
-
-The installer below fetches the latest source for you; the tarball is only
-needed if you prefer a manual checkout.
-
-## Installation
-
-One command, no clone, no sudo, no pip:
+No sudo and no pip. Paste this into a terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.1.1/install.sh | bash
 ```
 
-The script checks the dependencies and installs everything into your home
-directory:
+The script checks the dependencies and installs into `~/.local`:
 
 - package: `~/.local/share/deshell`
 - command: `~/.local/bin/deshell`
 - menu entry: `~/.local/share/applications/deshell.desktop`
 
+Start it:
+
+```sh
+deshell
+```
+
+If the command is not found, run `~/.local/bin/deshell` or add `~/.local/bin`
+to your `PATH`. Stop `xfce4-panel` first if it is running; otherwise the two
+panels will be stacked at the top of the screen.
+
+**Start at login**
+
 ```sh
 INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/v0.1.1/install.sh
-curl -fsSL "$INSTALL" | bash -s -- --autostart   # also start at login
-curl -fsSL "$INSTALL" | bash -s -- --uninstall   # remove (config is kept)
+curl -fsSL "$INSTALL" | bash -s -- --autostart
 ```
 
-From a checkout, `./install.sh` does the same without downloading. Set
-`DESHELL_REF` to install a tag or branch instead of `main`:
+**Uninstall** (your config is kept)
 
 ```sh
-curl -fsSL "$INSTALL" | DESHELL_REF=v0.1.1 bash
+curl -fsSL "$INSTALL" | bash -s -- --uninstall
 ```
 
-Start it with `deshell` when `~/.local/bin` is on `PATH`, or with the full
-path. Re-run the installer after updates. Stop `xfce4-panel` first: two
-panels both reserve struts and end up stacked. The notification daemon and
-the tray manager step aside if xfce4-notifyd or another tray is already
-running.
-
-## Running
+**From source** — `./install.sh` in a checkout does the same without
+downloading. To install a different tag or branch, set `DESHELL_REF`:
 
 ```sh
-./run-nested.sh            # 1366x768 nested server on :1
-DESHELL_SCREEN=1280x800 ./run-nested.sh
+curl -fsSL "$INSTALL" | DESHELL_REF=main bash
 ```
 
-Inside the nested server the script starts a private D-Bus session, `xfwm4`
-with compositing, then the shell. Power actions are refused while
-`DESHELL_SANDBOX=1` is set (the harness sets it), so a test can never suspend
-or power off the real machine. Screenshots of the nested display:
+Manual copies work too: [download the 0.1.1 tarball](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.1.1.tar.gz)
+or `git clone https://github.com/qqqqr250/deshell.git`.
 
-```sh
-DISPLAY=:1 tools/shot.py /tmp/deshell.png
-```
+## Requirements
 
-Drive the UI without a mouse:
+deshell needs an **X11** session; Wayland is not supported. The rest is
+already present on a normal Xfce / Linux Mint install:
 
-```sh
-DISPLAY=:1 tools/xsend.py key super+space
-DISPLAY=:1 tools/xsend.py type "thun"
-DISPLAY=:1 tools/xsend.py key Return
-DISPLAY=:1 tools/xsend.py click 23 17
-```
+- Python **3.11+**
+- GTK 3 with PyGObject (`python3-gi`, `gir1.2-gtk-3.0`)
+- libwnck 3 (`gir1.2-wnck-3.0`)
+
+The installer checks these and prints the package names for Debian/Ubuntu,
+Fedora and Arch if something is missing.
+
+## Screenshots
+
+| Desktop | Launcher |
+|---|---|
+| ![Panel, taskbar and tray](docs/screenshots/desktop.png) | ![Launcher](docs/screenshots/launcher.png) |
+| Panel, taskbar, tray icons and a normal window | `Super+Space` launcher with ranked results |
+
+| Volume | Power menu | Notifications |
+|---|---|---|
+| ![Volume popup](docs/screenshots/volume.png) | ![Power menu](docs/screenshots/power.png) | ![Notification toasts](docs/screenshots/notifications.png) |
+| Slider and mute | Suspend, restart, shut down | Actions, markup, three at a time |
 
 ## Configuration
 
-`~/.config/deshell/config.toml` is written with defaults on first run.
+Settings live in `~/.config/deshell/config.toml`, created on first run.
+
+| Section | Controls |
+|---|---|
+| `[panel]` | Position, height, margin and which modules go left/center/right |
+| `[theme]` | Accent colour, background, text colours and font |
+| `[launcher]` | Global hotkey and window size |
+| `[desktop]` | Wallpaper image, or the gradient's top/bottom colours |
+| `[notifications]` | Timeout and maximum number of visible toasts |
+
+<details>
+<summary>Show the full default config</summary>
 
 ```toml
 [panel]
@@ -165,47 +145,72 @@ timeout = 6000          # ms used when a client asks for the server default
 max_visible = 3
 ```
 
-Panel modules are pluggable: add a class to `deshell/panel/modules/` and
-register it in `BUILTIN`. Unknown module names are skipped with a warning.
-Available modules: `launcher`, `workspaces`, `tasklist`, `clock`, `volume`,
-`battery`, `tray`, `power`.
+</details>
 
-Volume uses `pactl` against the running PulseAudio/PipeWire server and updates
-live when the sink changes. Battery reads `/sys/class/power_supply` and hides
-itself on machines without a battery. The power menu calls logind over D-Bus
-(`Suspend`, `Reboot`, `PowerOff`, `Lock`), and falls back to the session
-manager for log out.
+Modules are pluggable: add a class under `deshell/panel/modules/` and register
+it in `BUILTIN`. Unknown names are skipped with a warning. Available modules:
+`launcher`, `workspaces`, `tasklist`, `clock`, `volume`, `battery`, `tray`,
+`power`.
 
-The shell also implements `org.freedesktop.Notifications`. Toasts appear in
-the bottom-right corner, stack up to `max_visible`, support actions, urgency
-and markup, and pause their timeout while hovered. Send one from the nested
-session with:
+Volume uses `pactl` (PulseAudio/PipeWire) and follows sink changes. Battery
+reads `/sys/class/power_supply` and hides itself when there is no battery.
+The power menu calls logind over D-Bus and falls back to the session manager
+for logging out. Toasts appear in the bottom-right corner, stack up to
+`max_visible`, support actions, urgency and markup, and pause their timeout
+while hovered. The tray speaks the XEmbed protocol.
+
+## Development
+
+### Try it without touching your session
+
+Run the shell inside a throwaway Xephyr server:
 
 ```sh
-DBUS_SESSION_BUS_ADDRESS=$(tr '\0' '\n' < /proc/$(pgrep -f '[p]ython3 -m deshell')/environ \
-  | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p') notify-send "Title" "Body"
+./run-nested.sh            # 1366x768 nested server on :1
+DESHELL_SCREEN=1280x800 ./run-nested.sh
 ```
 
-The `tray` module implements the XEmbed system tray protocol, so nm-applet,
-blueman and other classic tray clients dock into the panel. Test it without
-installing anything:
+The script starts Xephyr, a private D-Bus session, `xfwm4` with compositing
+and then the shell. Power actions are refused inside (`DESHELL_SANDBOX=1`), so
+a test can never suspend or power off the real machine.
+
+Take a screenshot or drive the UI:
+
+```sh
+DISPLAY=:1 tools/shot.py /tmp/deshell.png
+
+DISPLAY=:1 tools/xsend.py key super+space
+DISPLAY=:1 tools/xsend.py type "thun"
+DISPLAY=:1 tools/xsend.py key Return
+DISPLAY=:1 tools/xsend.py click 23 17
+```
+
+To try the notification daemon, send a toast into the nested session:
+
+```sh
+BUS=$(tr '\0' '\n' < /proc/$(pgrep -f '[p]ython3 -m deshell')/environ \
+  | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')
+DBUS_SESSION_BUS_ADDRESS=$BUS notify-send "Title" "Body"
+```
+
+To try the tray without installing anything:
 
 ```sh
 DISPLAY=:1 tools/tray_client.py 30
 ```
 
-## Tests
+### Tests
 
 ```sh
 python3 -m unittest discover -s tests -t .
 ```
 
-The tests cover config merging/validation, colour parsing and CSS generation,
-accelerator parsing, launcher match ranking, battery sysfs parsing, volume
-formatting, logind argument handling, notification parsing/timeouts and tray
-selection naming. They need no display.
+The tests need no display and cover config merging/validation, colour parsing
+and CSS generation, accelerator parsing, launcher match ranking, battery sysfs
+parsing, volume formatting, logind argument handling, notification
+parsing/timeouts and tray selection naming.
 
-## Layout
+### Source layout
 
 ```
 install.sh            user-level installer (no sudo, no pip)
@@ -237,7 +242,7 @@ tools/
 docs/screenshots/      README images
 ```
 
-## Notes
+### Design notes
 
 - **X11 only.** Struts, `GdkX11` window control and global hotkeys are X11
   concepts. GTK4 dropped the needed APIs, which is why this uses GTK3.
@@ -263,10 +268,15 @@ docs/screenshots/      README images
   fail to match the RGBA socket and re-realise forever. If another tray
   manager already owns the selection, the module stays hidden.
 
+## Status
+
+0.1.1 — feature-complete for the planned scope: panel, launcher, system
+controls, notifications and tray. A custom window manager, Wayland support and
+compositor blur are intentionally out of scope.
+
 ## Changelog
 
-Release notes live in [CHANGELOG.md](CHANGELOG.md) and each GitHub release
-links the matching section.
+Release notes live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Reporting bugs
 
