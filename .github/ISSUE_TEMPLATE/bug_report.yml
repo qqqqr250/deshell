@@ -1,0 +1,50 @@
+name: Bug report
+description: Report something that does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Run `deshell --debug` and include the relevant
+        log lines; that usually makes the cause obvious.
+  - type: input
+    id: version
+    attributes:
+      label: deshell version
+      description: Output of `deshell --version`
+      placeholder: deshell 0.1.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, X11 server/compositor and GTK version
+      placeholder: Linux Mint 22, Xfce 4.18, X11, GTK 3.24
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `deshell`
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `deshell --debug`
+      render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drop images here if the problem is visual

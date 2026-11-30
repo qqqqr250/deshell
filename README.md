@@ -1,5 +1,8 @@
 # deshell
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/qqqqr250/deshell)](https://github.com/qqqqr250/deshell/releases/latest)
+
 A small desktop shell for X11, written in Python 3 + GTK3. It provides the
 pieces a desktop environment needs on top of an existing window manager:
 
@@ -53,32 +56,19 @@ Development only:
 
 No pip packages, no `-dev` headers and no `sudo` are needed.
 
-## Running
+## Download
 
-```sh
-./run-nested.sh            # 1366x768 nested server on :1
-DESHELL_SCREEN=1280x800 ./run-nested.sh
-```
+The shell is published as tagged GitHub releases:
 
-Inside the nested server the script starts a private D-Bus session, `xfwm4`
-with compositing, then the shell. Power actions are refused while
-`DESHELL_SANDBOX=1` is set (the harness sets it), so a test can never suspend
-or power off the real machine. Screenshots of the nested display:
+- [Latest release](https://github.com/qqqqr250/deshell/releases/latest)
+- [Source tarball for 0.1.1](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.1.1.tar.gz)
+- [All tags](https://github.com/qqqqr250/deshell/tags)
+- Clone: `git clone https://github.com/qqqqr250/deshell.git`
 
-```sh
-DISPLAY=:1 tools/shot.py /tmp/deshell.png
-```
+The installer below fetches the latest source for you; the tarball is only
+needed if you prefer a manual checkout.
 
-Drive the UI without a mouse:
-
-```sh
-DISPLAY=:1 tools/xsend.py key super+space
-DISPLAY=:1 tools/xsend.py type "thun"
-DISPLAY=:1 tools/xsend.py key Return
-DISPLAY=:1 tools/xsend.py click 23 17
-```
-
-## Install
+## Installation
 
 One command, no clone, no sudo, no pip:
 
@@ -111,6 +101,31 @@ path. Re-run the installer after updates. Stop `xfce4-panel` first: two
 panels both reserve struts and end up stacked. The notification daemon and
 the tray manager step aside if xfce4-notifyd or another tray is already
 running.
+
+## Running
+
+```sh
+./run-nested.sh            # 1366x768 nested server on :1
+DESHELL_SCREEN=1280x800 ./run-nested.sh
+```
+
+Inside the nested server the script starts a private D-Bus session, `xfwm4`
+with compositing, then the shell. Power actions are refused while
+`DESHELL_SANDBOX=1` is set (the harness sets it), so a test can never suspend
+or power off the real machine. Screenshots of the nested display:
+
+```sh
+DISPLAY=:1 tools/shot.py /tmp/deshell.png
+```
+
+Drive the UI without a mouse:
+
+```sh
+DISPLAY=:1 tools/xsend.py key super+space
+DISPLAY=:1 tools/xsend.py type "thun"
+DISPLAY=:1 tools/xsend.py key Return
+DISPLAY=:1 tools/xsend.py click 23 17
+```
 
 ## Configuration
 
@@ -194,6 +209,8 @@ selection naming. They need no display.
 
 ```
 install.sh            user-level installer (no sudo, no pip)
+CHANGELOG.md          release notes
+.github/              issue and pull request templates
 deshell/
 ├── __main__.py        entry point
 ├── app.py             wiring: display, theme, surfaces, lifecycle
@@ -245,6 +262,17 @@ docs/screenshots/      README images
   `_NET_SYSTEM_TRAY_VISUAL`; without it clients realise on the system visual,
   fail to match the RGBA socket and re-realise forever. If another tray
   manager already owns the selection, the module stays hidden.
+
+## Changelog
+
+Release notes live in [CHANGELOG.md](CHANGELOG.md) and each GitHub release
+links the matching section.
+
+## Reporting bugs
+
+Use the [issue tracker](https://github.com/qqqqr250/deshell/issues). The bug
+template asks for the version, environment and `deshell --debug` output.
+Pull requests are welcome; run the test suite first.
 
 ## License
 
