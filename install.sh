@@ -65,9 +65,9 @@ done
 # A checkout has the package next to this script. When the script is piped
 # into bash there is no checkout, so fetch one from GitHub.
 ROOT=""
-if [ -n "${BASH_SOURCE[0]:-}" ]; then
-    CANDIDATE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
-    if [ -n "$CANDIDATE" ] && [ -f "$CANDIDATE/deshell/__init__.py" ]; then
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+    CANDIDATE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+    if [ -f "$CANDIDATE/deshell/__init__.py" ]; then
         ROOT="$CANDIDATE"
     fi
 fi
