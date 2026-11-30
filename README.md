@@ -78,20 +78,29 @@ DISPLAY=:1 tools/xsend.py key Return
 DISPLAY=:1 tools/xsend.py click 23 17
 ```
 
-## Running in your session
-
-`deshell.desktop.in` is an autostart template. It uses the checkout as its
-working directory, so no installation is needed:
+## Install
 
 ```sh
-mkdir -p ~/.config/autostart
-sed "s|@CHECKOUT@|$PWD|" deshell.desktop.in > ~/.config/autostart/deshell.desktop
+./install.sh
 ```
 
-Start it by hand with `python3 -m deshell` from the checkout. Stop
-xfce4-panel first: two panels both reserve struts and end up stacked. The
-notification daemon and the tray manager step aside if xfce4-notifyd or
-another tray is already running.
+The script checks the dependencies and installs everything into your home
+directory, so it needs no sudo and no pip:
+
+- package: `~/.local/share/deshell`
+- command: `~/.local/bin/deshell`
+- menu entry: `~/.local/share/applications/deshell.desktop`
+
+```sh
+./install.sh --autostart   # also start deshell at login
+./install.sh --uninstall   # remove it again (config is kept)
+```
+
+Start it with `deshell` when `~/.local/bin` is on `PATH`, or with the full
+path. Re-run `./install.sh` after pulling updates. Stop `xfce4-panel` first:
+two panels both reserve struts and end up stacked. The notification daemon
+and the tray manager step aside if xfce4-notifyd or another tray is already
+running.
 
 ## Configuration
 
@@ -174,7 +183,7 @@ selection naming. They need no display.
 ## Layout
 
 ```
-deshell.desktop.in    autostart entry template (@CHECKOUT@ placeholder)
+install.sh            user-level installer (no sudo, no pip)
 deshell/
 ├── __main__.py        entry point
 ├── app.py             wiring: display, theme, surfaces, lifecycle
