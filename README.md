@@ -28,6 +28,16 @@ developed, so the real session is never touched.
 | M5 | Notification daemon | done |
 | M6 | XEmbed system tray | done |
 
+## Screenshots
+
+![Panel, taskbar, tray icons and a window](docs/screenshots/desktop.png)
+
+![Launcher with a ranked search](docs/screenshots/launcher.png)
+
+![Volume popup](docs/screenshots/volume.png) ![Power menu](docs/screenshots/power.png)
+
+![Notification toasts](docs/screenshots/notifications.png)
+
 ## Requirements
 
 Runtime (all present on a standard Linux Mint / Xfce install):
@@ -67,6 +77,21 @@ DISPLAY=:1 tools/xsend.py type "thun"
 DISPLAY=:1 tools/xsend.py key Return
 DISPLAY=:1 tools/xsend.py click 23 17
 ```
+
+## Running in your session
+
+`deshell.desktop.in` is an autostart template. It uses the checkout as its
+working directory, so no installation is needed:
+
+```sh
+mkdir -p ~/.config/autostart
+sed "s|@CHECKOUT@|$PWD|" deshell.desktop.in > ~/.config/autostart/deshell.desktop
+```
+
+Start it by hand with `python3 -m deshell` from the checkout. Stop
+xfce4-panel first: two panels both reserve struts and end up stacked. The
+notification daemon and the tray manager step aside if xfce4-notifyd or
+another tray is already running.
 
 ## Configuration
 
@@ -149,6 +174,7 @@ selection naming. They need no display.
 ## Layout
 
 ```
+deshell.desktop.in    autostart entry template (@CHECKOUT@ placeholder)
 deshell/
 ├── __main__.py        entry point
 ├── app.py             wiring: display, theme, surfaces, lifecycle
@@ -172,6 +198,7 @@ tools/
 ├── shot.py            root-window screenshot
 ├── tray_client.py     Gtk.StatusIcon tray client for testing
 └── xsend.py           XTest input synthesis for tests
+docs/screenshots/      README images
 ```
 
 ## Notes
