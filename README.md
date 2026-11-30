@@ -80,26 +80,36 @@ DISPLAY=:1 tools/xsend.py click 23 17
 
 ## Install
 
+One command, no clone, no sudo, no pip:
+
 ```sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh | bash
 ```
 
 The script checks the dependencies and installs everything into your home
-directory, so it needs no sudo and no pip:
+directory:
 
 - package: `~/.local/share/deshell`
 - command: `~/.local/bin/deshell`
 - menu entry: `~/.local/share/applications/deshell.desktop`
 
 ```sh
-./install.sh --autostart   # also start deshell at login
-./install.sh --uninstall   # remove it again (config is kept)
+INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh
+curl -fsSL "$INSTALL" | bash -s -- --autostart   # also start at login
+curl -fsSL "$INSTALL" | bash -s -- --uninstall   # remove (config is kept)
+```
+
+From a checkout, `./install.sh` does the same without downloading. Set
+`DESHELL_REF` to install a tag or branch instead of `main`:
+
+```sh
+curl -fsSL "$INSTALL" | DESHELL_REF=v0.1.0 bash
 ```
 
 Start it with `deshell` when `~/.local/bin` is on `PATH`, or with the full
-path. Re-run `./install.sh` after pulling updates. Stop `xfce4-panel` first:
-two panels both reserve struts and end up stacked. The notification daemon
-and the tray manager step aside if xfce4-notifyd or another tray is already
+path. Re-run the installer after updates. Stop `xfce4-panel` first: two
+panels both reserve struts and end up stacked. The notification daemon and
+the tray manager step aside if xfce4-notifyd or another tray is already
 running.
 
 ## Configuration

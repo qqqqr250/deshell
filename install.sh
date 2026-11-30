@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Install deshell for the current user: no sudo, no pip.
 #
-#   ./install.sh              install into ~/.local
+#   curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh | bash
+#
+#   ./install.sh              install from a checkout
 #   ./install.sh --autostart  also start deshell at login
 #   ./install.sh --uninstall  remove installed files (config is kept)
 #
 # Everything goes under XDG_DATA_HOME (~/.local/share), ~/.local/bin and
 # XDG_CONFIG_HOME (~/.config). Nothing outside the user's home is touched.
+# When the script is piped, the source tarball is downloaded first.
 set -euo pipefail
+
+DESHELL_REPO="qqqqr250/deshell"
+DESHELL_REF="${DESHELL_REF:-main}"
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -18,16 +24,28 @@ AUTOSTART_DIR="$CONFIG_HOME/autostart"
 
 AUTOSTART=false
 UNINSTALL=false
+CLEANUP=""
+
+cleanup() {
+    if [ -n "$CLEANUP" ]; then
+        rm -rf "$CLEANUP"
+    fi
+}
+trap cleanup EXIT
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--autostart | --uninstall]
+Usage: install.sh [--autostart | --uninstall]
 
   (no option)   install the deshell package and its menu entry
   --autostart   also add an autostart entry for the next login
   --uninstall   remove the package, the command and both entries
                 (~/.config/deshell/config.toml is kept)
   -h, --help    show this message
+
+Piped install:
+  curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh | bash
+  curl -fsSL .../install.sh | bash -s -- --autostart
 EOF
 }
 
@@ -44,8 +62,42 @@ for arg in "$@"; do
     esac
 done
 
-ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/deshell/__init__.py")"
+# A checkout has the package next to this script. When the script is piped
+# into bash there is no checkout, so fetch one from GitHub.
+ROOT=""
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+    CANDIDATE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+    if [ -n "$CANDIDATE" ] && [ -f "$CANDIDATE/deshell/__init__.py" ]; then
+        ROOT="$CANDIDATE"
+    fi
+fi
+
+download_source() {
+    local url tmp
+    if command -v curl >/dev/null 2>&1; then
+        download() { curl -fsSL "$1"; }
+    elif command -v wget >/dev/null 2>&1; then
+        download() { wget -qO- "$1"; }
+    else
+        echo "deshell: curl or wget is required for a standalone install" >&2
+        exit 1
+    fi
+    if ! command -v tar >/dev/null 2>&1; then
+        echo "deshell: tar is required for a standalone install" >&2
+        exit 1
+    fi
+
+    url="https://github.com/${DESHELL_REPO}/archive/refs/heads/${DESHELL_REF}.tar.gz"
+    echo "deshell: downloading ${DESHELL_REPO} (${DESHELL_REF})"
+    tmp="$(mktemp -d)"
+    CLEANUP="$tmp"
+    mkdir -p "$tmp/repo"
+    if ! download "$url" | tar -xz -C "$tmp/repo" --strip-components=1; then
+        echo "deshell: download failed: $url" >&2
+        exit 1
+    fi
+    ROOT="$tmp/repo"
+}
 
 check_python() {
     if ! command -v python3 >/dev/null 2>&1; then
@@ -104,12 +156,16 @@ uninstall() {
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
     fi
-    echo "deshell $VERSION removed."
+    echo "deshell removed."
     echo "Your config was kept in $CONFIG_HOME/deshell/config.toml"
 }
 
 install() {
     check_python
+    if [ -z "$ROOT" ]; then
+        download_source
+    fi
+    VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/deshell/__init__.py")"
 
     mkdir -p "$LIB_DIR" "$BIN_DIR" "$APP_DIR"
     rm -rf "$LIB_DIR/deshell"
