@@ -88,12 +88,12 @@ Fedora and Arch if something is missing.
 
 | Desktop | Launcher |
 |---|---|
-| ![Panel, taskbar and tray](docs/screenshots/desktop.png) | ![Launcher](docs/screenshots/launcher.png) |
+| <img src="docs/screenshots/desktop.png" width="480" alt="Panel, taskbar and tray"> | <img src="docs/screenshots/launcher.png" width="480" alt="Launcher"> |
 | Panel, taskbar, tray icons and a normal window | `Super+Space` launcher with ranked results |
 
 | Volume | Power menu | Notifications |
 |---|---|---|
-| ![Volume popup](docs/screenshots/volume.png) | ![Power menu](docs/screenshots/power.png) | ![Notification toasts](docs/screenshots/notifications.png) |
+| <img src="docs/screenshots/volume.png" width="320" alt="Volume popup"> | <img src="docs/screenshots/power.png" width="220" alt="Power menu"> | <img src="docs/screenshots/notifications.png" width="320" alt="Notification toasts"> |
 | Slider and mute | Suspend, restart, shut down | Actions, markup, three at a time |
 
 ## Configuration
