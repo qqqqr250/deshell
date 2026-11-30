@@ -83,7 +83,7 @@ DISPLAY=:1 tools/xsend.py click 23 17
 One command, no clone, no sudo, no pip:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.1.1/install.sh | bash
 ```
 
 The script checks the dependencies and installs everything into your home
@@ -94,7 +94,7 @@ directory:
 - menu entry: `~/.local/share/applications/deshell.desktop`
 
 ```sh
-INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/main/install.sh
+INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/v0.1.1/install.sh
 curl -fsSL "$INSTALL" | bash -s -- --autostart   # also start at login
 curl -fsSL "$INSTALL" | bash -s -- --uninstall   # remove (config is kept)
 ```
@@ -103,7 +103,7 @@ From a checkout, `./install.sh` does the same without downloading. Set
 `DESHELL_REF` to install a tag or branch instead of `main`:
 
 ```sh
-curl -fsSL "$INSTALL" | DESHELL_REF=v0.1.0 bash
+curl -fsSL "$INSTALL" | DESHELL_REF=v0.1.1 bash
 ```
 
 Start it with `deshell` when `~/.local/bin` is on `PATH`, or with the full
