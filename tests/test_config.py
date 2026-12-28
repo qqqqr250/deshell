@@ -66,6 +66,70 @@ class ConfigTests(unittest.TestCase):
             cfg = load_config(path)
             self.assertEqual(cfg.panel.height, 34)
 
+    def test_desktop_environment_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = load_config(Path(tmp) / "config.toml")
+            self.assertEqual(cfg.panel.modules_version, 2)
+            self.assertIn("system", cfg.panel.right)
+            self.assertIn("notify", cfg.panel.right)
+            self.assertTrue(cfg.lock.enabled)
+            self.assertEqual(cfg.lock.idle_minutes, 10)
+            self.assertEqual(cfg.power.dpms_minutes, 5)
+            self.assertEqual(cfg.screenshot.delay_seconds, 3)
+            self.assertEqual(cfg.notifications.history, 50)
+            self.assertTrue(cfg.desktop.icons)
+            self.assertTrue(cfg.session.autostart)
+            self.assertEqual(cfg.theme.gtk_theme, "Adwaita")
+            self.assertTrue(cfg.theme.prefer_dark)
+            # Media keys are bare keysym names, not <...> accelerators.
+            self.assertEqual(cfg.hotkeys.volume_up, "XF86AudioRaiseVolume")
+            self.assertEqual(cfg.hotkeys.lock, "<Super>l")
+            self.assertEqual(cfg.hotkeys.tile_left, "<Super>Left")
+
+    def test_new_sections_are_merged_and_clamped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text(
+                "[panel]\nmodules_version = 2\n"
+                "[lock]\nidle_minutes = -5\n"
+                "[power]\ndpms_minutes = -1\n"
+                "[desktop]\nicon_size = 999\nicons = false\n"
+                "[screenshot]\ndelay_seconds = 600\n"
+                "[notifications]\nhistory = 9999\n"
+                "[hotkeys]\nlock = \"\"\n",
+                encoding="utf-8",
+            )
+            cfg = load_config(path)
+            self.assertEqual(cfg.lock.idle_minutes, 0)
+            self.assertEqual(cfg.power.dpms_minutes, 0)
+            self.assertEqual(cfg.desktop.icon_size, 128)
+            self.assertFalse(cfg.desktop.icons)
+            self.assertEqual(cfg.screenshot.delay_seconds, 60)
+            self.assertEqual(cfg.notifications.history, 500)
+            self.assertEqual(cfg.hotkeys.lock, "")
+
+    def test_old_config_gains_system_and_notify_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            # A 0.1.x config: no modules_version and the old right-hand side.
+            path.write_text(
+                '[panel]\nright = ["volume", "battery", "tray", "clock", "power"]\n',
+                encoding="utf-8",
+            )
+            cfg = load_config(path)
+            self.assertEqual(
+                cfg.panel.right,
+                ["volume", "system", "battery", "tray", "notify", "clock", "power"],
+            )
+            self.assertEqual(cfg.panel.modules_version, 2)
+            # Once migrated, a user who removes a module keeps it removed.
+            path.write_text(
+                '[panel]\nmodules_version = 2\nright = ["clock"]\n',
+                encoding="utf-8",
+            )
+            cfg = load_config(path)
+            self.assertEqual(cfg.panel.right, ["clock"])
+
 
 if __name__ == "__main__":
     unittest.main()

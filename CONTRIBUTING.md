@@ -15,12 +15,12 @@ A piped install downloads the source tarball. `DESHELL_REF` selects a branch
 or tag; the default is `main`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.1.1/install.sh \
+curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.0/install.sh \
   | DESHELL_REF=main bash
 ```
 
 Manual copies work too: download a
-[tarball](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.1.1.tar.gz)
+[tarball](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.2.0.tar.gz)
 or `git clone https://github.com/qqqqr250/deshell.git`.
 
 ## Try it without touching your session
@@ -67,10 +67,13 @@ DISPLAY=:1 tools/tray_client.py 30
 python3 -m unittest discover -s tests -t .
 ```
 
-The tests need no display and cover config merging/validation, colour parsing
-and CSS generation, accelerator parsing, launcher match ranking, battery sysfs
-parsing, volume formatting, logind argument handling, notification
-parsing/timeouts and tray selection naming.
+The tests need no display and cover config merging/validation/migration,
+colour parsing and CSS generation, accelerator parsing, launcher match
+ranking, battery sysfs parsing, volume formatting, logind argument handling,
+notification parsing/timeouts, tray selection naming, XDG autostart parsing
+and field-code expansion, the freedesktop trash helper, the Do Not Disturb
+flag, `/proc` and `/sys` system monitor parsing, and the XSETTINGS wire
+format.
 
 ## Source layout
 
@@ -79,24 +82,41 @@ install.sh            user-level installer (no sudo, no pip)
 CHANGELOG.md          release notes
 .github/              issue and pull request templates
 deshell/
-├── __main__.py        entry point
-├── app.py             wiring: display, theme, surfaces, lifecycle
-├── config.py          defaults, TOML merge, validation
+├── __main__.py        entry point and CLI (--lock, --dnd, --screenshot)
+├── app.py             wiring: display, theme, surfaces, session services
+├── config.py          defaults, TOML merge, validation, migration
 ├── theme.py           CSS generation, colour helpers
-├── x11.py             ctypes Xlib: struts and atoms
+├── x11.py             ctypes Xlib: struts, atoms and EWMH client messages
 ├── hotkeys.py         XGrabKey on a private connection + GLib bridge
-├── launcher.py        app grid, ranking search, launching
+├── launcher.py        app grid, ranking search, recent apps, categories
 ├── desktop.py         wallpaper / gradient surface
+├── desktop_icons.py   desktop icons and the right-click desktop menu
+├── trash.py           freedesktop.org trash helper
+├── actions.py         terminal/files/settings, show desktop, volume,
+│                      brightness, power confirmations
 ├── logind.py          power actions over D-Bus, sandbox guard
+├── lock.py            fullscreen PAM lock screen
+├── pam.py             libpam bindings (login service)
+├── screensaver.py     org.freedesktop.ScreenSaver, idle monitor, logind
+│                      watcher, DPMS manager
+├── xsettings.py       XSETTINGS manager for GTK applications
+├── autostart.py       XDG autostart entries
 ├── notifications.py   org.freedesktop.Notifications service
 ├── notification_ui.py toast windows and stacking
+├── notify_center.py   notification history and Do Not Disturb
+├── dnd.py             Do Not Disturb flag file
+├── osd.py             volume / brightness on-screen display
+├── screenshot.py      full, region and delayed screenshots
+├── clipboard.py       clipboard history and picker
+├── windowops.py       EWMH tiling, workspace moves, workspace overview
+├── systemmon.py       /proc and /sys probes (CPU, load, net, temp, uptime)
 ├── tray.py            XEmbed tray selection manager
 ├── session.py         single-instance lock, signal handling
 └── panel/
     ├── panel.py       dock window, layout, strut application
     ├── popup.py       popup surface below the panel
     └── modules/       clock, workspaces, tasklist, launcher, volume,
-                       battery, tray, power
+                       battery, tray, power, system, notify
 tools/
 ├── shot.py            root-window screenshot
 ├── tray_client.py     Gtk.StatusIcon tray client for testing
@@ -129,6 +149,40 @@ docs/screenshots/      README images
   `_NET_SYSTEM_TRAY_VISUAL`; without it clients realise on the system visual,
   fail to match the RGBA socket and re-realise forever. If another tray
   manager already owns the selection, the module stays hidden.
+- **Lock screen** is one fullscreen window per monitor that grabs the
+  keyboard and pointer, so the window manager's shortcuts do not fire over
+  it. Passwords are checked with libpam's `login` service on a worker thread
+  (`pam.authenticate`), which keeps the GTK loop responsive; when libpam is
+  missing the lock screen explains that instead of unlocking. The shell also
+  owns `org.freedesktop.ScreenSaver` and listens for logind's `Lock` signal
+  and `PrepareForSleep`, so `xdg-screensaver lock`, `loginctl lock-session`
+  and suspend all lock the session.
+- **XSETTINGS** is spoken directly (no xsettings-daemon): the shell owns
+  `_XSETTINGS_S<screen>` and stores the serialised settings in
+  `_XSETTINGS_SETTINGS`. GTK3 has no XSETTINGS name for
+  `gtk-application-prefer-dark-theme`, so the dark variant is published as a
+  `Name:variant` theme name (for example `Adwaita:dark`).
+- **Screenshots** use `Gdk.pixbuf_get_from_window` on the root window; region
+  selection is an override-redirect fullscreen window that follows a rubber
+  band rectangle and closes on Escape. The delayed capture waits on a GLib
+  timeout before grabbing the screen again.
+- **Window tiling and workspace moves** send `_NET_MOVERESIZE_WINDOW` and
+  `_NET_WM_DESKTOP` client messages to the root window (EWMH), so they work
+  with any EWMH window manager instead of depending on a specific WM's
+  shortcuts. The workspace overview uses libwnck to list windows per
+  workspace and switch to the clicked one.
+- **Clipboard history** polls the X11 clipboard owner and reads the text
+  selection when it changes; it is text-only by design (no images), which
+  keeps it dependency-free.
+- **Do Not Disturb** is a flag file (`~/.config/deshell/dnd`, override with
+  `DESHELL_DND_FILE`). With the flag on, notifications still go to the
+  history centre but no toast windows appear; `deshell --dnd on|off|toggle`
+  changes it from scripts and keybindings.
+- **Autostart** follows the XDG Desktop Application Autostart spec: entries
+  from `~/.config/autostart` and `/etc/xdg/autostart`, `Hidden`, `OnlyShowIn`
+  / `NotShowIn` (for `XDG_CURRENT_DESKTOP=deshell`), `TryExec`, user overrides
+  and `X-GNOME-Autostart-Delay`. `autostart = false` in `[session]` turns it
+  off.
 
 ## Releasing
 

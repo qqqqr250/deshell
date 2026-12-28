@@ -111,13 +111,24 @@ check_python() {
     if ! python3 - <<'PY'
 import sys
 try:
+    import cairo
     import gi
     gi.require_version("Gtk", "3.0")
     gi.require_version("Gdk", "3.0")
+    gi.require_version("GdkPixbuf", "2.0")
     gi.require_version("GdkX11", "3.0")
     gi.require_version("Pango", "1.0")
     gi.require_version("Wnck", "3.0")
-    from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Pango, Wnck  # noqa: F401
+    from gi.repository import (  # noqa: F401
+        Gdk,
+        GdkPixbuf,
+        GdkX11,
+        Gio,
+        GLib,
+        Gtk,
+        Pango,
+        Wnck,
+    )
 except Exception as exc:
     print(exc, file=sys.stderr)
     raise SystemExit(1)
@@ -126,9 +137,11 @@ PY
         cat >&2 <<'EOF'
 deshell: the GTK3 / PyGObject runtime is incomplete.
 Install it with your package manager:
-  Debian/Ubuntu/Mint: sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0
+  Debian/Ubuntu/Mint: sudo apt install python3-gi python3-cairo python3-gi-cairo gir1.2-gtk-3.0 gir1.2-wnck-3.0
   Fedora:             sudo dnf install python3-gobject gtk3 libwnck3
   Arch:               sudo pacman -S python-gobject gtk3 libwnck3
+Optional packages enable the lock screen (libpam0g), idle lock and DPMS
+(libxss1), and the terminal/files actions (xterm, pcmanfm).
 EOF
         exit 1
     fi
@@ -139,13 +152,13 @@ desktop_entry() {
 [Desktop Entry]
 Type=Application
 Name=deshell
-GenericName=Desktop Shell
-Comment=GTK3 desktop shell for X11
+GenericName=Desktop Environment
+Comment=GTK3 desktop environment for X11
 Exec="$BIN_DIR/deshell"
 Icon=applications-system
 Terminal=false
 Categories=System;
-Keywords=panel;shell;desktop;tray;
+Keywords=panel;shell;desktop;tray;lock;launcher;
 EOF
 }
 

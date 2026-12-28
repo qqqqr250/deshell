@@ -45,6 +45,76 @@ _lib.XFlush.argtypes = [Display]
 _lib.XFlush.restype = ctypes.c_int
 _lib.XSync.argtypes = [Display, ctypes.c_int]
 _lib.XSync.restype = ctypes.c_int
+_lib.XCreateSimpleWindow.argtypes = [
+    Display,
+    Window,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_uint,
+    ctypes.c_uint,
+    ctypes.c_uint,
+    ctypes.c_ulong,
+    ctypes.c_ulong,
+]
+_lib.XCreateSimpleWindow.restype = Window
+_lib.XDestroyWindow.argtypes = [Display, Window]
+_lib.XDestroyWindow.restype = ctypes.c_int
+_lib.XSetSelectionOwner.argtypes = [Display, Atom, Window, ctypes.c_ulong]
+_lib.XSetSelectionOwner.restype = ctypes.c_int
+_lib.XGetSelectionOwner.argtypes = [Display, Atom]
+_lib.XGetSelectionOwner.restype = Window
+_lib.XGrabKeyboard.argtypes = [
+    Display,
+    Window,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_ulong,
+    ctypes.c_ulong,
+]
+_lib.XGrabKeyboard.restype = ctypes.c_int
+_lib.XUngrabKeyboard.argtypes = [Display, ctypes.c_ulong]
+_lib.XUngrabKeyboard.restype = ctypes.c_int
+_lib.XSendEvent.argtypes = [
+    Display,
+    Window,
+    ctypes.c_int,
+    ctypes.c_long,
+    ctypes.c_void_p,
+]
+_lib.XSendEvent.restype = ctypes.c_int
+
+CLIENT_MESSAGE = 33
+SUBSTRUCTURE_MASK = (1 << 19) | (1 << 20)
+
+
+class _XClientMessageData(ctypes.Union):
+    _fields_ = [
+        ("b", ctypes.c_char * 20),
+        ("s", ctypes.c_short * 10),
+        ("l", ctypes.c_long * 5),
+    ]
+
+
+class _XClientMessageEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("serial", ctypes.c_ulong),
+        ("send_event", ctypes.c_int),
+        ("display", Display),
+        ("window", Window),
+        ("message_type", Atom),
+        ("format", ctypes.c_int),
+        ("data", _XClientMessageData),
+    ]
+
+
+class _XEvent(ctypes.Union):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("xclient", _XClientMessageEvent),
+        ("pad", ctypes.c_long * 24),
+    ]
 
 
 class X11Error(RuntimeError):
@@ -127,6 +197,50 @@ class X11:
         self.set_cardinals(window, "_NET_WM_STRUT", [left, right, top, bottom])
 
     # -- lifecycle -----------------------------------------------------
+
+    def create_window(self, width: int = 1, height: int = 1) -> int:
+        """Create a tiny unmapped window (used as an XSETTINGS owner)."""
+        window = _lib.XCreateSimpleWindow(
+            self.display, self.root, 0, 0, max(1, width), max(1, height), 0, 0, 0
+        )
+        if not window:
+            raise X11Error("XCreateSimpleWindow failed")
+        return window
+
+    def destroy_window(self, window: int) -> None:
+        if window:
+            _lib.XDestroyWindow(self.display, window)
+
+    def set_selection_owner(self, selection: str, window: int, time: int = 0) -> None:
+        _lib.XSetSelectionOwner(self.display, self.atom(selection), window, time)
+        _lib.XFlush(self.display)
+
+    def selection_owner(self, selection: str) -> int:
+        return _lib.XGetSelectionOwner(self.display, self.atom(selection))
+
+    def send_root_message(self, window: int, message: str, data: list[int]) -> None:
+        """Send an EWMH ClientMessage about ``window`` to the root window."""
+        event = _XEvent()
+        event.xclient.type = CLIENT_MESSAGE
+        event.xclient.window = window
+        event.xclient.message_type = self.atom(message)
+        event.xclient.format = 32
+        for index in range(min(5, len(data))):
+            event.xclient.data.l[index] = int(data[index])
+        ok = _lib.XSendEvent(
+            self.display, self.root, False, SUBSTRUCTURE_MASK, ctypes.byref(event)
+        )
+        if not ok:
+            raise X11Error(f"XSendEvent({message}) failed")
+        _lib.XFlush(self.display)
+
+    def move_resize_window(self, window: int, x: int, y: int, width: int, height: int) -> None:
+        """Ask the window manager to move and resize a client window (EWMH)."""
+        flags = 0xF << 8  # x, y, width and height are present
+        source = 1 << 12  # pager/application source indication
+        self.send_root_message(
+            window, "_NET_MOVERESIZE_WINDOW", [flags | source, x, y, width, height]
+        )
 
     def flush(self) -> None:
         _lib.XFlush(self.display)

@@ -23,10 +23,20 @@ class PanelConfig:
     position: str = "top"  # "top" or "bottom"
     height: int = 34
     margin: int = 0  # outer gap; 0 means edge to edge
+    # 2 added the system monitor and the notification centre to the right side
+    modules_version: int = 2
     left: list[str] = field(default_factory=lambda: ["launcher", "workspaces"])
     center: list[str] = field(default_factory=lambda: ["tasklist"])
     right: list[str] = field(
-        default_factory=lambda: ["volume", "battery", "tray", "clock", "power"]
+        default_factory=lambda: [
+            "volume",
+            "system",
+            "battery",
+            "tray",
+            "notify",
+            "clock",
+            "power",
+        ]
     )
 
 
@@ -39,6 +49,12 @@ class ThemeConfig:
     border: str = "rgba(255, 255, 255, 0.06)"
     font_family: str = "Sans"
     font_size: str = "10.5pt"
+    # XSETTINGS values applied to every GTK application in the session, so
+    # the desktop and the apps share one dark theme, icon set and font.
+    gtk_theme: str = "Adwaita"
+    prefer_dark: bool = True
+    icon_theme: str = "Adwaita"
+    gtk_font: str = "Sans 10"
 
 
 @dataclass
@@ -53,6 +69,60 @@ class DesktopConfig:
     wallpaper: str = ""  # empty means the generated gradient
     top_color: str = "#232a3a"
     bottom_color: str = "#0f1218"
+    # Icons on the desktop: the Desktop folder plus Home and Trash.
+    icons: bool = True
+    icon_size: int = 48
+    show_home: bool = True
+    show_trash: bool = True
+
+
+@dataclass
+class LockConfig:
+    enabled: bool = True
+    idle_minutes: int = 10  # 0 disables locking after idle time
+    show_clock: bool = True
+
+
+@dataclass
+class HotkeysConfig:
+    # Empty string disables a binding. Media keys are bare keysym names.
+    lock: str = "<Super>l"
+    terminal: str = "<Super>Return"
+    files: str = "<Super>e"
+    show_desktop: str = "<Super>d"
+    screenshot: str = "Print"
+    volume_up: str = "XF86AudioRaiseVolume"
+    volume_down: str = "XF86AudioLowerVolume"
+    mute: str = "XF86AudioMute"
+    brightness_up: str = "XF86MonBrightnessUp"
+    brightness_down: str = "XF86MonBrightnessDown"
+    screenshot_region: str = "<Shift>Print"
+    screenshot_delay: str = "<Ctrl>Print"
+    overview: str = "<Super>w"
+    clipboard: str = "<Super>v"
+    tile_left: str = "<Super>Left"
+    tile_right: str = "<Super>Right"
+    tile_maximize: str = "<Super>Up"
+    tile_minimize: str = "<Super>Down"
+    workspace_left: str = "<Super><Shift>Left"
+    workspace_right: str = "<Super><Shift>Right"
+
+
+@dataclass
+class SessionConfig:
+    autostart: bool = True  # launch XDG autostart applications
+
+
+@dataclass
+class PowerConfig:
+    # Turn the display off (DPMS) after this many idle minutes; 0 disables.
+    dpms_minutes: int = 5
+
+
+@dataclass
+class ScreenshotConfig:
+    delay_seconds: int = 3  # used by the delayed screenshot hotkey
+    copy_to_clipboard: bool = True
 
 
 @dataclass
@@ -60,6 +130,7 @@ class NotificationsConfig:
     enabled: bool = True
     timeout: int = 6000  # milliseconds used when the client sends -1
     max_visible: int = 3
+    history: int = 50  # entries kept in the notification centre
 
 
 @dataclass
@@ -68,6 +139,11 @@ class ShellConfig:
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     launcher: LauncherConfig = field(default_factory=LauncherConfig)
     desktop: DesktopConfig = field(default_factory=DesktopConfig)
+    lock: LockConfig = field(default_factory=LockConfig)
+    hotkeys: HotkeysConfig = field(default_factory=HotkeysConfig)
+    session: SessionConfig = field(default_factory=SessionConfig)
+    power: PowerConfig = field(default_factory=PowerConfig)
+    screenshot: ScreenshotConfig = field(default_factory=ScreenshotConfig)
     notifications: NotificationsConfig = field(
         default_factory=NotificationsConfig
     )
@@ -81,9 +157,10 @@ DEFAULT_TOML = """\
 position = "top"      # "top" or "bottom"
 height = 34
 margin = 0
+modules_version = 2
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["volume", "battery", "tray", "clock", "power"]
+right = ["volume", "system", "battery", "tray", "notify", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
@@ -93,6 +170,12 @@ muted = "#8b8f9a"
 border = "rgba(255, 255, 255, 0.06)"
 font_family = "Sans"
 font_size = "10.5pt"
+# Applied to GTK applications through XSETTINGS. prefer_dark publishes the
+# dark variant of gtk_theme (for example Adwaita:dark).
+gtk_theme = "Adwaita"
+prefer_dark = true
+icon_theme = "Adwaita"
+gtk_font = "Sans 10"
 
 [launcher]
 hotkey = "<Super>space"
@@ -104,11 +187,54 @@ height = 520
 wallpaper = ""
 top_color = "#232a3a"
 bottom_color = "#0f1218"
+icons = true
+icon_size = 48
+show_home = true
+show_trash = true
+
+[lock]
+enabled = true
+idle_minutes = 10     # lock after this many idle minutes; 0 disables
+show_clock = true
+
+[hotkeys]
+# Empty string disables a binding. Media keys are bare keysym names.
+lock = "<Super>l"
+terminal = "<Super>Return"
+files = "<Super>e"
+show_desktop = "<Super>d"
+screenshot = "Print"
+volume_up = "XF86AudioRaiseVolume"
+volume_down = "XF86AudioLowerVolume"
+mute = "XF86AudioMute"
+brightness_up = "XF86MonBrightnessUp"
+brightness_down = "XF86MonBrightnessDown"
+screenshot_region = "<Shift>Print"
+screenshot_delay = "<Ctrl>Print"
+overview = "<Super>w"
+clipboard = "<Super>v"
+tile_left = "<Super>Left"
+tile_right = "<Super>Right"
+tile_maximize = "<Super>Up"
+tile_minimize = "<Super>Down"
+workspace_left = "<Super><Shift>Left"
+workspace_right = "<Super><Shift>Right"
+
+[session]
+autostart = true
+
+[power]
+dpms_minutes = 5      # turn the display off after this many idle minutes; 0 disables
+
+[screenshot]
+delay_seconds = 3     # used by the delayed screenshot hotkey
+copy_to_clipboard = true
 
 [notifications]
 enabled = true
 timeout = 6000        # ms used when a client asks for the server default
 max_visible = 3
+history = 50          # entries kept in the notification centre
 """
 
 
@@ -135,19 +261,35 @@ def _validate(cfg: ShellConfig) -> None:
     panel.margin = max(0, int(panel.margin))
     cfg.launcher.width = max(360, int(cfg.launcher.width))
     cfg.launcher.height = max(240, int(cfg.launcher.height))
+    cfg.desktop.icon_size = max(24, min(128, int(cfg.desktop.icon_size)))
+    cfg.lock.idle_minutes = max(0, int(cfg.lock.idle_minutes))
+    cfg.power.dpms_minutes = max(0, int(cfg.power.dpms_minutes))
+    cfg.screenshot.delay_seconds = max(0, min(60, int(cfg.screenshot.delay_seconds)))
     cfg.notifications.timeout = max(0, int(cfg.notifications.timeout))
     cfg.notifications.max_visible = max(1, int(cfg.notifications.max_visible))
+    cfg.notifications.history = max(0, min(500, int(cfg.notifications.history)))
 
 
 def load_config(path: str | os.PathLike | None = None) -> ShellConfig:
     """Load config, writing defaults when no file exists yet."""
     target = Path(path) if path else DEFAULT_PATH
     cfg = ShellConfig()
+    old_panel = False
 
     if target.exists():
         try:
             with target.open("rb") as fh:
-                _merge(cfg, tomllib.load(fh))
+                loaded = tomllib.load(fh)
+            panel_data = loaded.get("panel")
+            version = (
+                panel_data.get("modules_version", 1)
+                if isinstance(panel_data, dict)
+                else 1
+            )
+            old_panel = isinstance(panel_data, dict) and (
+                not isinstance(version, int) or version < 2
+            )
+            _merge(cfg, loaded)
         except (OSError, tomllib.TOMLDecodeError) as exc:
             log.error("could not read %s: %s (using defaults)", target, exc)
     else:
@@ -157,6 +299,25 @@ def load_config(path: str | os.PathLike | None = None) -> ShellConfig:
             log.info("wrote default config to %s", target)
         except OSError as exc:
             log.warning("could not write default config to %s: %s", target, exc)
+
+    # Configs written before 0.2.0 have neither the system monitor nor the
+    # notification centre on the panel. Add them once, without forcing them
+    # back later if the user removes them.
+    if old_panel:
+        right = list(cfg.panel.right)
+        if "system" not in right:
+            position = right.index("volume") + 1 if "volume" in right else len(right)
+            right.insert(position, "system")
+        if "notify" not in right:
+            if "clock" in right:
+                position = right.index("clock")
+            elif "tray" in right:
+                position = right.index("tray") + 1
+            else:
+                position = len(right)
+            right.insert(position, "notify")
+        cfg.panel.right = right
+    cfg.panel.modules_version = 2
 
     _validate(cfg)
     return cfg

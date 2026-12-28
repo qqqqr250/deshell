@@ -17,7 +17,9 @@ from gi.repository import Gtk  # noqa: E402
 from .battery import Battery  # noqa: E402
 from .clock import Clock  # noqa: E402
 from .launcher import LauncherButton  # noqa: E402
+from .notify import NotifyButton  # noqa: E402
 from .power import PowerButton  # noqa: E402
+from .system import System  # noqa: E402
 from .tasklist import TaskList  # noqa: E402
 from .tray import Tray  # noqa: E402
 from .volume import Volume  # noqa: E402
@@ -29,7 +31,9 @@ BUILTIN = {
     "battery": Battery,
     "clock": Clock,
     "launcher": LauncherButton,
+    "notify": NotifyButton,
     "power": PowerButton,
+    "system": System,
     "tasklist": TaskList,
     "tray": Tray,
     "volume": Volume,

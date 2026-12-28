@@ -4,6 +4,56 @@ All notable changes to deshell are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-29
+
+deshell is now a desktop environment on top of the window manager: lock
+screen, desktop icons, notification centre, window tiling, screenshots,
+clipboard history and session services.
+
+### Added
+
+- **Lock screen**: fullscreen PAM lock on every monitor (`--lock`,
+  `Super+L`, power menu, `org.freedesktop.ScreenSaver`, logind `Lock` and
+  suspend), idle locking with `[lock] idle_minutes`, DPMS blanking with
+  `[power] dpms_minutes`, notification suppression while locked and idle
+  lock inhibitors that are released when their client disconnects.
+- **Desktop**: Home, Trash and `~/Desktop` icons with a file monitor, icon
+  actions (Open, Open With, Rename, Move to Trash, Properties, New Folder)
+  and a right-click desktop menu; freedesktop.org trash helper.
+- **Notification centre and Do Not Disturb**: history of notifications with
+  click-to-invoke actions, Clear, and a DND flag (`deshell --dnd`, panel bell
+  with count and `DND` pill); toasts are silenced under DND while entries
+  stay in the centre.
+- **Window management**: `Super+Left/Right` tiling, `Super+Up` maximize or
+  restore, `Super+Down` minimize, `Super+Shift+Left/Right` move a window to
+  the previous/next desktop and follow it, `Super+W` workspace overview.
+- **Screenshots**: full screen (`Print`), region selection (`Shift+Print`) and
+  delayed capture (`Ctrl+Print`, `[screenshot] delay_seconds`), saved to
+  `~/Pictures` and copied to the clipboard, with an OSD confirmation;
+  `deshell --screenshot [--region] [--delay N]`.
+- **Clipboard history**: text clipboard entries tracked while the session
+  runs, picker on `Super+V`.
+- **System monitor module**: panel indicator for CPU usage and temperature
+  with a popup showing load average, network rates and uptime.
+- **Session**: XDG autostart (`[session] autostart`, delay and
+  `OnlyShowIn`/`NotShowIn`/`TryExec` handling), XSETTINGS manager publishing
+  the GTK theme (dark variant), icon theme and font to every GTK app,
+  multi-hotkey manager with configurable `[hotkeys]` (launcher, lock,
+  terminal, files, show desktop, overview, clipboard, screenshots, tiling,
+  workspace moves, volume and brightness keys), volume/brightness OSD and
+  "show desktop".
+- **Launcher**: recently used applications first, category chips, and a
+  right-click menu on each tile (Launch, Hide from Launcher).
+- `modules_version = 2` panel config: existing configs gain the `system` and
+  `notify` modules once; new sections `[lock]`, `[hotkeys]`, `[session]`,
+  `[power]`, `[screenshot]` and the `[desktop]` icon options.
+
+### Changed
+
+- The panel default right-hand side is now `volume`, `system`, `battery`,
+  `tray`, `notify`, `clock`, `power`.
+- `--version` reports 0.2.0.
+
 ## [0.1.1] - 2026-11-30
 
 ### Added
@@ -34,5 +84,6 @@ First release: a working GTK3 shell for X11.
 - XEmbed system tray with one `Gtk.Socket` per icon.
 - Single-instance lock, signal handling and a display-free test suite.
 
+[0.2.0]: https://github.com/qqqqr250/deshell/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/qqqqr250/deshell/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/qqqqr250/deshell/releases/tag/v0.1.0
