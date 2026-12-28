@@ -36,21 +36,23 @@ jobs:
             set -euo pipefail
             python3 -m deshell --debug --config /tmp/deshell-test-config.toml > /tmp/deshell.log 2>&1 &
             pid=$!
+            found=0
             for i in $(seq 1 30); do
               kill -0 $pid 2>/dev/null || break
-              if xwininfo -root -tree 2>/dev/null | grep -q "deshell panel"; then break; fi
+              xwininfo -root -tree 2>/dev/null > /tmp/deshell-tree.txt || true
+              if grep -q "deshell panel" /tmp/deshell-tree.txt; then found=1; break; fi
               sleep 0.5
             done
             sleep 1
             echo "--- deshell log"; cat /tmp/deshell.log
-            echo "--- windows"; xwininfo -root -tree | head -20
+            echo "--- windows"; head -20 /tmp/deshell-tree.txt
             echo "--- dnd: $(python3 -m deshell --dnd status)"
             kill $pid 2>/dev/null || true
             wait $pid 2>/dev/null || true
             if grep -qE "Traceback|foreign struct converter" /tmp/deshell.log; then
               echo "ERROR: error in deshell log"; exit 1
             fi
-            xwininfo -root -tree | grep -q "deshell panel"
+            test "$found" = "1"
             test "$(python3 -m deshell --dnd status)" = "off"
             echo "deshell started cleanly under Xvfb"
           '
