@@ -43,7 +43,7 @@ jobs:
             echo "--- deshell log"; cat /tmp/deshell.log
             kill $pid 2>/dev/null || true
             wait $pid 2>/dev/null || true
-            if grep -qE "Traceback|Couldn't find foreign struct converter" /tmp/deshell.log; then
+            if grep -qE "Traceback|foreign struct converter" /tmp/deshell.log; then
               echo "ERROR: error in deshell log"; exit 1
             fi
             xwininfo -root -tree | grep -q "deshell panel"
