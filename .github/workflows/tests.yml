@@ -21,3 +21,31 @@ jobs:
 
       - name: Run the unit tests
         run: python3 -m unittest discover -s tests -t . -v
+
+      - name: Smoke-test startup under Xvfb
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb dbus-x11 x11-utils
+          export HOME="$(mktemp -d)"
+          mkdir -p "$HOME/.config/deshell"
+          printf '[session]\nautostart = false\n[lock]\nidle_minutes = 0\n' \
+            > "$HOME/.config/deshell/config.toml"
+          xvfb-run -a -s "-screen 0 1024x768x24" dbus-run-session -- bash -c '
+            set -euo pipefail
+            python3 -m deshell --debug > /tmp/deshell.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 30); do
+              kill -0 $pid 2>/dev/null || break
+              if xwininfo -root -tree 2>/dev/null | grep -q "deshell panel"; then break; fi
+              sleep 0.5
+            done
+            sleep 1
+            echo "--- deshell log"; cat /tmp/deshell.log
+            kill $pid 2>/dev/null || true
+            wait $pid 2>/dev/null || true
+            if grep -q "Traceback" /tmp/deshell.log; then
+              echo "ERROR: traceback in deshell log"; exit 1
+            fi
+            xwininfo -root -tree | grep -q "deshell panel"
+            test "$(python3 -m deshell --dnd status)" = "off"
+            echo "deshell started cleanly under Xvfb"
+          '
