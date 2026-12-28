@@ -26,13 +26,15 @@ jobs:
       - name: Smoke-test startup under Xvfb
         run: |
           sudo apt-get install -y --no-install-recommends xvfb dbus-x11 x11-utils
-          export HOME="$(mktemp -d)"
-          mkdir -p "$HOME/.config/deshell"
-          printf '[session]\nautostart = false\n[lock]\nidle_minutes = 0\n' \
-            > "$HOME/.config/deshell/config.toml"
+          cat > /tmp/deshell-test-config.toml <<'EOF'
+          [session]
+          autostart = false
+          [lock]
+          idle_minutes = 0
+          EOF
           xvfb-run -a -s "-screen 0 1024x768x24" dbus-run-session -- bash -c '
             set -euo pipefail
-            python3 -m deshell --debug > /tmp/deshell.log 2>&1 &
+            python3 -m deshell --debug --config /tmp/deshell-test-config.toml > /tmp/deshell.log 2>&1 &
             pid=$!
             for i in $(seq 1 30); do
               kill -0 $pid 2>/dev/null || break
@@ -41,6 +43,8 @@ jobs:
             done
             sleep 1
             echo "--- deshell log"; cat /tmp/deshell.log
+            echo "--- windows"; xwininfo -root -tree | head -20
+            echo "--- dnd: $(python3 -m deshell --dnd status)"
             kill $pid 2>/dev/null || true
             wait $pid 2>/dev/null || true
             if grep -qE "Traceback|foreign struct converter" /tmp/deshell.log; then
