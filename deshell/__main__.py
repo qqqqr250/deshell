@@ -62,6 +62,12 @@ def main(argv: list[str] | None = None) -> int:
         help="change the Do Not Disturb flag (on, off, toggle or status)",
     )
     parser.add_argument(
+        "--dim",
+        choices=("on", "off", "toggle", "status"),
+        default=None,
+        help="change the Dim / Low-Power flag (on, off, toggle or status)",
+    )
+    parser.add_argument(
         "--screenshot",
         action="store_true",
         help="save a screenshot to ~/Pictures and exit",
@@ -90,6 +96,18 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.debug else logging.INFO,
         format="%(levelname)s %(name)s: %(message)s",
     )
+
+    if args.dim is not None:
+        from . import lowpower
+
+        if args.dim == "status":
+            state = lowpower.is_dim()
+        elif args.dim == "toggle":
+            state = lowpower.toggle_dim()
+        else:
+            state = lowpower.set_dim(args.dim == "on")
+        print("on" if state else "off")
+        return 0
 
     if args.dnd is not None:
         from . import dnd

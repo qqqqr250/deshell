@@ -69,9 +69,21 @@ class ConfigTests(unittest.TestCase):
     def test_desktop_environment_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = load_config(Path(tmp) / "config.toml")
-            self.assertEqual(cfg.panel.modules_version, 2)
-            self.assertIn("system", cfg.panel.right)
-            self.assertIn("notify", cfg.panel.right)
+            self.assertEqual(cfg.panel.modules_version, 4)
+            self.assertEqual(
+                cfg.panel.right,
+                [
+                    "volume",
+                    "memory",
+                    "dim",
+                    "system",
+                    "battery",
+                    "tray",
+                    "notify",
+                    "clock",
+                    "power",
+                ],
+            )
             self.assertTrue(cfg.lock.enabled)
             self.assertEqual(cfg.lock.idle_minutes, 10)
             self.assertEqual(cfg.power.dpms_minutes, 5)
@@ -90,7 +102,7 @@ class ConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
             path.write_text(
-                "[panel]\nmodules_version = 2\n"
+                "[panel]\nmodules_version = 4\n"
                 "[lock]\nidle_minutes = -5\n"
                 "[power]\ndpms_minutes = -1\n"
                 "[desktop]\nicon_size = 999\nicons = false\n"
@@ -108,7 +120,7 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(cfg.notifications.history, 500)
             self.assertEqual(cfg.hotkeys.lock, "")
 
-    def test_old_config_gains_system_and_notify_once(self) -> None:
+    def test_old_config_gains_new_modules_once(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
             # A 0.1.x config: no modules_version and the old right-hand side.
@@ -119,12 +131,43 @@ class ConfigTests(unittest.TestCase):
             cfg = load_config(path)
             self.assertEqual(
                 cfg.panel.right,
-                ["volume", "system", "battery", "tray", "notify", "clock", "power"],
+                [
+                    "volume",
+                    "memory",
+                    "dim",
+                    "system",
+                    "battery",
+                    "tray",
+                    "notify",
+                    "clock",
+                    "power",
+                ],
             )
-            self.assertEqual(cfg.panel.modules_version, 2)
+            self.assertEqual(cfg.panel.modules_version, 4)
+            # A config written by 0.2.0 (modules_version = 2) only gains the
+            # modules introduced since then (dim, and system/notify if absent).
+            path.write_text(
+                '[panel]\nmodules_version = 2\n'
+                'right = ["volume", "system", "battery", "tray", "notify", "clock", "power"]\n',
+                encoding="utf-8",
+            )
+            cfg = load_config(path)
+            self.assertEqual(
+                cfg.panel.right,
+                [
+                    "volume",
+                    "dim",
+                    "system",
+                    "battery",
+                    "tray",
+                    "notify",
+                    "clock",
+                    "power",
+                ],
+            )
             # Once migrated, a user who removes a module keeps it removed.
             path.write_text(
-                '[panel]\nmodules_version = 2\nright = ["clock"]\n',
+                '[panel]\nmodules_version = 4\nright = ["clock"]\n',
                 encoding="utf-8",
             )
             cfg = load_config(path)

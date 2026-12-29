@@ -142,7 +142,8 @@ Install it with your package manager:
   Fedora:             sudo dnf install python3-gobject gtk3 libwnck3
   Arch:               sudo pacman -S python-gobject gtk3 libwnck3
 Optional packages enable the lock screen (libpam0g), idle lock and DPMS
-(libxss1), and the terminal/files actions (xterm, pcmanfm).
+(libxss1), the terminal/files actions (xterm, pcmanfm), the page-cache
+button (polkitd) and the MOTH OS control commands (mothctl, moth-settings).
 EOF
         exit 1
     fi

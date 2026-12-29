@@ -139,10 +139,21 @@ CSS_TEMPLATE = """\
     padding: 10px 4px;
 }}
 
-/* Monospace brand label (used by the clipboard picker). */
+/* Monospace brand and network-mode labels. */
 .launcher-brand {{
     font-family: "DejaVu Sans Mono";
     font-size: 9pt;
+    color: {accent};
+}}
+
+.launcher-mode {{
+    font-family: "DejaVu Sans Mono";
+    font-size: 9pt;
+    color: {muted};
+}}
+
+.launcher-mode.weak,
+.launcher-mode.offline {{
     color: {accent};
 }}
 
@@ -150,6 +161,32 @@ CSS_TEMPLATE = """\
     color: {muted};
     font-size: 9pt;
     padding: 0 2px;
+}}
+
+.launcher-cmds {{
+    background-color: transparent;
+}}
+
+.launcher-cmd-row {{
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 6px 8px;
+}}
+
+.launcher-cmd-row:selected {{
+    background-color: {accent_soft};
+    border-color: {accent_dim};
+}}
+
+.launcher-cmd-title {{
+    font-family: "DejaVu Sans Mono";
+    font-size: 10pt;
+    color: {foreground};
+}}
+
+.launcher-cmd-detail {{
+    font-size: 9pt;
+    color: {muted};
 }}
 
 /* Status indicators: battery, volume and the power button. */
@@ -161,6 +198,20 @@ CSS_TEMPLATE = """\
 .indicator-value {{
     font-family: "DejaVu Sans Mono";
     font-size: 9pt;
+    color: {foreground};
+}}
+
+#memory-button.memory-warn {{
+    color: {accent};
+}}
+
+#memory-button.memory-hot {{
+    color: #f7768e;
+}}
+
+.memory-proc {{
+    font-family: "DejaVu Sans Mono";
+    font-size: 8.5pt;
     color: {foreground};
 }}
 
@@ -298,7 +349,39 @@ CSS_TEMPLATE = """\
     background-color: {accent_soft};
 }}
 
-/* Lock screen: one fullscreen window per monitor. */
+/* Dim / Low-Power mode: darker bar, dimmer indicators and an accent pill on
+   the toggle itself. Toggled by the dim panel module, `deshell --dim` or
+   `mothctl dim` when it is installed. */
+#panel.dim {{
+    background-color: rgba(7, 8, 11, 0.94);
+    border-color: rgba(255, 255, 255, 0.05);
+}}
+
+#panel.dim #clock,
+#panel.dim .indicator-value,
+#panel.dim .ws-pill {{
+    color: {muted};
+}}
+
+#panel.dim .panel-button:hover {{
+    background-color: rgba(255, 180, 84, 0.08);
+}}
+
+#dim-button {{
+    padding: 3px 6px;
+}}
+
+#dim-button.dim-on {{
+    color: #0e1016;
+    background-color: {accent};
+}}
+
+#dim-button.dim-on:hover {{
+    background-color: {accent};
+}}
+
+/* Lock screen: one fullscreen window per monitor. The surface follows the
+   default desktop gradient. */
 #lockscreen {{
     background-color: transparent;
 }}

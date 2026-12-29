@@ -140,6 +140,7 @@ class Shell:
             self.panel = Panel(cfg.panel, self.x11)
             self.launcher = Launcher(cfg.launcher)
             self.panel.on_launcher = self.launcher.toggle
+            self.launcher.on_ram = self.panel.open_memory_popup
 
             if cfg.notifications.enabled:
                 stack = NotificationStack(

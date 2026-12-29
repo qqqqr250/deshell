@@ -526,6 +526,19 @@ class DesktopIcons(Gtk.Fixed):
         self._add_item(menu, "Applications", actions.open_launcher)
         self._add_separator(menu)
         self._add_item(menu, "New Folder", self._create_folder)
+        settings = getattr(actions, "settings_tool", lambda: None)()
+        if settings and settings.rsplit("/", 1)[-1] == "moth-settings":
+            # MOTH OS settings app: jump straight to the wallpaper / display page.
+            self._add_item(
+                menu,
+                "Change Wallpaper…",
+                lambda: actions.open_settings("appearance"),
+            )
+            self._add_item(
+                menu,
+                "Display Settings…",
+                lambda: actions.open_settings("display"),
+            )
         self._add_item(menu, "Settings", lambda: actions.open_settings())
         self._add_separator(menu)
         self._add_item(menu, "Lock Screen", actions.lock)

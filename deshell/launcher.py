@@ -1,8 +1,12 @@
 """Launcher: a searchable application grid, shown as a centred card.
 
-Recently used applications are shown first while the search box is empty, the
-category chips narrow the grid down to one application category, and each tile
-has a right-click menu to launch it or hide it from the launcher.
+The search entry doubles as a tiny command palette: a query starting with
+``>`` lists the desktop commands from :mod:`commands` instead of
+applications (with optional arguments such as ``>dim on`` or ``>shot
+region``). Commands that need ``mothctl`` or ``moth-settings`` only appear
+when those tools are installed. Network state from :mod:`netmode` reorders
+the launcher when the connection is weak and hides online-only entries when
+it is offline.
 """
 
 from __future__ import annotations
@@ -10,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import subprocess
 import time
 from dataclasses import dataclass
 
@@ -21,6 +26,7 @@ gi.require_version("Gio", "2.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from . import commands, netmode  # noqa: E402
 from .config import CONFIG_HOME, LauncherConfig  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -28,7 +34,9 @@ log = logging.getLogger(__name__)
 ICON_PIXELS = 48
 COLUMNS = 6
 CARD_TOP = 72
-SEARCH_HINT = "Search applications…"
+BRAND = "DESHELL // LAUNCHER"
+SEARCH_HINT = "Search apps or type > for commands…"
+
 
 USAGE_PATH = CONFIG_HOME / "deshell" / "usage.json"
 HIDDEN_PATH = CONFIG_HOME / "deshell" / "hidden_apps.json"
@@ -60,6 +68,8 @@ class AppEntry:
     key: str
     name: str
     haystack: str
+    online: bool = False
+    priority: bool = False
     categories: tuple[str, ...] = ()
 
 
@@ -121,6 +131,13 @@ def _categories(info: Gio.AppInfo) -> list[str]:
     return [str(part) for part in raw if part]
 
 
+def _commandline(info: Gio.AppInfo) -> str:
+    try:
+        return info.get_commandline() or ""
+    except Exception:
+        return ""
+
+
 def load_apps(hidden: set[str] | None = None) -> list[AppEntry]:
     entries: list[AppEntry] = []
     seen: set[str] = set()
@@ -142,13 +159,17 @@ def load_apps(hidden: set[str] | None = None) -> list[AppEntry]:
         haystack = " ".join(
             part for part in (name, info.get_generic_name() or "", keywords) if part
         ).casefold()
+        categories = tuple(_categories(info))
+        online, priority = netmode.entry_flags(key, categories, _commandline(info))
         entries.append(
             AppEntry(
                 info=info,
                 key=key,
                 name=name,
                 haystack=haystack,
-                categories=tuple(_categories(info)),
+                online=online,
+                priority=priority,
+                categories=categories,
             )
         )
     entries.sort(key=lambda entry: entry.name.casefold())
@@ -164,9 +185,14 @@ class Launcher(Gtk.Window):
         self._apps = load_apps(self._hidden)
         self._ordered: list[AppEntry] = list(self._apps)
         self._child_by_key: dict[str, Gtk.FlowBoxChild] = {}
+        self._commands: list[commands.Command] = []
+        self._command_mode = False
+        self._mode = netmode.MODE_ONLINE
         self._category = "All"
         self._cat_buttons: dict[str, Gtk.ToggleButton] = {}
         self._menu: Gtk.Menu | None = None
+        # Set by the shell: returns True when it showed the memory popup.
+        self.on_ram = None  # Callable[[], bool] | None
 
         self.set_name("launcher")
         self.set_decorated(False)
@@ -199,6 +225,18 @@ class Launcher(Gtk.Window):
         outer.set_margin_end(16)
         self.add(outer)
 
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self._brand = Gtk.Label(label=BRAND)
+        self._brand.get_style_context().add_class("launcher-brand")
+        self._brand.set_xalign(0.0)
+        self._mode_label = Gtk.Label(label="ONLINE")
+        self._mode_label.get_style_context().add_class("launcher-mode")
+        self._mode_label.get_style_context().add_class("online")
+        self._mode_label.set_xalign(1.0)
+        header.pack_start(self._brand, False, False, 0)
+        header.pack_end(self._mode_label, False, False, 0)
+        outer.pack_start(header, False, False, 0)
+
         self._search = Gtk.SearchEntry()
         self._search.set_placeholder_text(SEARCH_HINT)
         self._search.get_style_context().add_class("launcher-entry")
@@ -211,6 +249,13 @@ class Launcher(Gtk.Window):
         self._cat_bar.get_style_context().add_class("launcher-cats")
         self._build_category_buttons()
         outer.pack_start(self._cat_bar, False, False, 0)
+
+        self._hint = Gtk.Label(label="")
+        self._hint.get_style_context().add_class("launcher-hint")
+        self._hint.set_xalign(0.0)
+        self._hint.set_line_wrap(True)
+        self._hint.set_no_show_all(True)
+        outer.pack_start(self._hint, False, False, 0)
 
         self._empty = Gtk.Label(label="No applications found")
         self._empty.get_style_context().add_class("launcher-empty")
@@ -229,10 +274,22 @@ class Launcher(Gtk.Window):
         self.flow.connect("key-press-event", self._on_flow_key)
         self.flow.connect("button-press-event", self._on_flow_button)
 
+        self._cmd_list = Gtk.ListBox()
+        self._cmd_list.get_style_context().add_class("launcher-cmds")
+        self._cmd_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self._cmd_list.set_activate_on_single_click(False)
+        self._cmd_list.set_no_show_all(True)
+        self._cmd_list.connect("row-activated", self._on_cmd_activated)
+        self._cmd_list.connect("key-press-event", self._on_cmd_key)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        content.pack_start(self.flow, True, True, 0)
+        content.pack_start(self._cmd_list, False, False, 0)
+
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_overlay_scrolling(True)
-        scroller.add(self.flow)
+        scroller.add(content)
         outer.pack_start(scroller, True, True, 0)
 
         self._rebuild_children()
@@ -383,6 +440,8 @@ class Launcher(Gtk.Window):
             self.open()
 
     def open(self) -> None:
+        self._mode = netmode.detect_mode()
+        self._search.set_placeholder_text(SEARCH_HINT)
         self._search.set_text("")
         self._apply_filter("")
         self.show_all()
@@ -413,23 +472,45 @@ class Launcher(Gtk.Window):
     # -- filtering -----------------------------------------------------
 
     def _apply_filter(self, query: str) -> None:
+        raw = query.strip()
+        if raw.startswith(">"):
+            self._command_mode = True
+            self._filter_commands(raw[1:].strip())
+            self._update_mode_ui()
+            return
+
+        self._command_mode = False
         needle = query.strip().casefold()
-        base = [entry for entry in self._apps if self._matches_category(entry)]
+        metas = [
+            netmode.EntryMeta(
+                key=entry.key,
+                name=entry.name,
+                online=entry.online,
+                priority=entry.priority,
+            )
+            for entry in self._apps
+            if self._matches_category(entry)
+        ]
+        visible_keys, _hidden = netmode.arrange(metas, self._mode)
+        by_key = {entry.key: entry for entry in self._apps}
+        base = [by_key[key] for key in visible_keys if key in by_key]
 
         if needle:
             ordered = [entry for entry in base if needle in entry.haystack]
             # Prefix matches on the visible name beat substring matches, which
-            # beat matches that only hit keywords or the generic name; the
-            # most frequently used applications win remaining ties.
+            # beat matches that only hit keywords or the generic name. Offline
+            # and local tools break ties so they stay near the top; frequently
+            # used applications win remaining ties.
             ordered.sort(
                 key=lambda entry: (
                     self._score(entry.name, needle),
+                    not entry.priority,
                     -self._usage_count(entry.key),
                     entry.name.casefold(),
                 )
             )
         else:
-            # Recently used applications first, then alphabetical order.
+            # Recently used applications first, then the usual netmode order.
             used = [
                 entry
                 for entry in base
@@ -453,13 +534,77 @@ class Launcher(Gtk.Window):
             self.flow.remove(child)
         for entry in ordered:
             self.flow.add(self._child_by_key[entry.key])
+        self._cmd_list.set_no_show_all(True)
+        self._cmd_list.hide()
+        self._search.set_placeholder_text(SEARCH_HINT)
         self.flow.show_all()
 
+        self._empty.set_text("No applications found")
         self._empty.set_visible(not ordered)
+        self._update_mode_ui()
         if ordered:
             GLib.idle_add(self._select, self._child_by_key[ordered[0].key])
         else:
             self.flow.unselect_all()
+
+    def _filter_commands(self, query: str) -> None:
+        _head, args = commands.split_query(query)
+        self._commands = [
+            cmd
+            for cmd in commands.match(query)
+            if cmd.action != "ram"
+            or self.on_ram is not None
+            or commands.has_mothctl()
+        ]
+        found = self._cmd_list.get_row_at_index(0)
+        while found is not None:
+            self._cmd_list.remove(found)
+            found = self._cmd_list.get_row_at_index(0)
+
+        for cmd in self._commands:
+            row = Gtk.ListBoxRow()
+            row.command = cmd  # type: ignore[attr-defined]
+            row.arguments = args  # type: ignore[attr-defined]
+            row.get_style_context().add_class("launcher-cmd-row")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            title = Gtk.Label(label=f">{cmd.name} - {cmd.title}")
+            title.get_style_context().add_class("launcher-cmd-title")
+            title.set_xalign(0.0)
+            detail = Gtk.Label(label=cmd.detail)
+            detail.get_style_context().add_class("launcher-cmd-detail")
+            detail.set_xalign(0.0)
+            detail.set_ellipsize(Pango.EllipsizeMode.END)
+            box.pack_start(title, False, False, 0)
+            box.pack_start(detail, False, False, 0)
+            row.add(box)
+            self._cmd_list.add(row)
+
+        self.flow.hide()
+        self._cmd_list.set_no_show_all(False)
+        self._cmd_list.show_all()
+        self._empty.set_text("No matching commands")
+        self._empty.set_visible(not self._commands)
+        if self._commands:
+            self._cmd_list.select_row(self._cmd_list.get_row_at_index(0))
+        else:
+            self._cmd_list.unselect_all()
+
+    def _update_mode_ui(self) -> None:
+        mode = self._mode
+        self._mode_label.set_text(netmode.mode_label(mode))
+        ctx = self._mode_label.get_style_context()
+        for name in ("online", "weak", "offline"):
+            ctx.remove_class(name)
+        ctx.add_class(mode)
+
+        if self._command_mode:
+            text = "Commands: " + commands.hint()
+            self._search.set_placeholder_text(commands.hint())
+        else:
+            text = netmode.mode_hint(mode)
+            self._search.set_placeholder_text(SEARCH_HINT)
+        self._hint.set_text(text)
+        self._hint.set_visible(bool(text))
 
     def _select(self, child: Gtk.FlowBoxChild) -> bool:
         self.flow.select_child(child)
@@ -487,6 +632,10 @@ class Launcher(Gtk.Window):
 
     def _on_entry_key(self, _entry, event) -> bool:
         if event.keyval in (Gdk.KEY_Down, Gdk.KEY_Tab):
+            if self._command_mode:
+                if self._commands:
+                    self._cmd_list.grab_focus()
+                return True
             self.flow.grab_focus()
             return True
         return False
@@ -500,6 +649,18 @@ class Launcher(Gtk.Window):
             return True
         return False
 
+    def _on_cmd_key(self, _list, event) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            self.hide()
+            return True
+        return False
+
+    def _on_cmd_activated(self, _list, row) -> None:
+        self._run_command(
+            row.command,  # type: ignore[attr-defined]
+            getattr(row, "arguments", ()),
+        )
+
     def _on_search_activate(self, _entry) -> None:
         self._activate_selected()
 
@@ -507,6 +668,16 @@ class Launcher(Gtk.Window):
         self._launch(child.app_key)  # type: ignore[attr-defined]
 
     def _activate_selected(self) -> None:
+        if self._command_mode:
+            row = self._cmd_list.get_selected_row()
+            if row is None:
+                row = self._cmd_list.get_row_at_index(0)
+            if row is not None:
+                self._run_command(
+                    row.command,  # type: ignore[attr-defined]
+                    getattr(row, "arguments", ()),
+                )
+            return
         selected = self.flow.get_selected_children()
         if selected:
             key = selected[0].app_key  # type: ignore[attr-defined]
@@ -517,6 +688,33 @@ class Launcher(Gtk.Window):
             self._launch(self._ordered[0].key)
 
     # -- launching -----------------------------------------------------
+
+    def _run_command(self, cmd: commands.Command, args=()) -> None:
+        if cmd.action == "ram" and self.on_ram is not None:
+            try:
+                if self.on_ram():
+                    self.hide()
+                    return
+            except Exception:
+                log.exception("ram palette action failed")
+        argv = commands.argv_for(cmd.action, tuple(args))
+        if not argv:
+            log.warning(
+                "palette command %s %s has no action", cmd.name, " ".join(args)
+            )
+            self.hide()
+            return
+        try:
+            subprocess.Popen(
+                argv,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            log.exception("could not run palette command %s", cmd.name)
+        self.hide()
 
     def _launch(self, key: str) -> None:
         entry = next((e for e in self._apps if e.key == key), None)

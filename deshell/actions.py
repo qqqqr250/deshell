@@ -28,7 +28,9 @@ XTERM = "xterm"
 XTERM_ARGS = ["-ls", "-fa", "Monospace", "-fs", "11"]
 PCManFM = "pcmanfm"
 # Settings applications tried in order; the first one on PATH is launched.
+# moth-settings (MOTH OS) comes first and understands page names.
 SETTINGS_CANDIDATES = (
+    "moth-settings",
     "gnome-control-center",
     "systemsettings",
     "systemsettings5",
@@ -100,13 +102,24 @@ class DesktopActions:
         if not spawn(argv):
             self.open_uri("file://" + str(path or Path.home()))
 
-    def open_settings(self, page: str | None = None) -> None:
+    def settings_tool(self) -> str | None:
+        """Path of the settings application that :meth:`open_settings` uses."""
         for candidate in SETTINGS_CANDIDATES:
             path = shutil.which(candidate)
             if path:
-                spawn([path])
-                return
-        log.warning("no settings application found on PATH")
+                return path
+        return None
+
+    def open_settings(self, page: str | None = None) -> None:
+        path = self.settings_tool()
+        if not path:
+            log.warning("no settings application found on PATH")
+            return
+        argv = [path]
+        # Only moth-settings understands page names such as "appearance".
+        if page and path.rsplit("/", 1)[-1] == "moth-settings":
+            argv.append(page)
+        spawn(argv)
 
     def open_uri(self, uri: str) -> bool:
         try:

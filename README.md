@@ -19,8 +19,10 @@ another WM and only needs an X11 session.
 
 | | |
 |---|---|
-| **Panel** | Top or bottom bar with workspaces, a taskbar, a clock and modules (volume, system monitor, battery, tray, notification bell, clock, power) |
-| **Launcher** | Opens on `Super+Space` with ranked search, recently used apps, category chips and a per-tile menu (Launch / Hide from Launcher) |
+| **Panel** | Top or bottom bar with workspaces, a taskbar, a clock and modules (volume, memory, dim, system monitor, battery, tray, notification bell, clock, power) |
+| **Launcher** | Opens on `Super+Space` with ranked search, recently used apps, category chips, a `>` command palette, a per-tile menu (Launch / Hide from Launcher) and network-aware ordering (offline hides online-only apps) |
+| **Dim mode** | Low-glare panel palette and slower background polling: `dim` pill on the panel, `deshell --dim`, `>dim` |
+| **Memory** | RAM and zram compression indicator with pressure colours, top memory processes and a Free Page Cache button |
 | **Desktop** | Wallpaper or generated gradient, Home, Trash and `~/Desktop` icons, right-click desktop menu, Open With, Rename, Move to Trash, Properties |
 | **Windows** | Tiling (`Super+Left/Right/Up/Down`), move a window between desktops (`Super+Shift+Left/Right`), workspace overview (`Super+W`) |
 | **Lock screen** | Fullscreen PAM lock on every monitor; idle lock, lock on suspend, `ScreenSaver` D-Bus service, notification suppression while locked |
@@ -38,7 +40,7 @@ Python 3 + GTK3, configured with one TOML file.
 No sudo and no pip:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.1/install.sh | bash
 deshell
 ```
 
@@ -49,7 +51,7 @@ Stop `xfce4-panel` first if it is running. If `deshell` is not found, run
 <summary>Autostart, uninstall, other branches</summary>
 
 ```sh
-INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.0/install.sh
+INSTALL=https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.1/install.sh
 
 # start at login
 curl -fsSL "$INSTALL" | bash -s -- --autostart
@@ -81,8 +83,14 @@ Optional, for the features that use them (missing tools are skipped):
 - `xterm`, `pcmanfm` for the terminal and files actions
 - `pactl` (pulseaudio-utils / pipewire-pulse) and `xrandr` for the volume and
   brightness keys
-- a settings application (`gnome-control-center`, `systemsettings`,
-  `xfce4-settings-manager`, `cinnamon-settings`, ...) for the Settings entry
+- a settings application (`moth-settings`, `gnome-control-center`,
+  `systemsettings`, `xfce4-settings-manager`, `cinnamon-settings`, ...) for
+  the Settings entry; `moth-settings` additionally gets the wallpaper and
+  display shortcuts on the desktop menu
+- `mothctl` / `moth-settings` (MOTH OS control tools) enable the extra
+  command-palette entries (`>wifi`, `>ssh`, `>status`, `>firewall`, `>cocoon`,
+  `>lamp`, `>presets`, ...) and the mothctl page-cache drop; without them
+  those commands are simply hidden
 
 The installer checks the core runtime and names the packages to install if
 missing.
@@ -93,6 +101,7 @@ missing.
 deshell                      # start the desktop
 deshell --lock               # lock the running session
 deshell --dnd on|off|toggle|status
+deshell --dim on|off|toggle|status
 deshell --screenshot [--region] [--delay SECONDS]
 ```
 
@@ -114,7 +123,7 @@ Settings live in `~/.config/deshell/config.toml`, created on first run.
 
 | Section | Controls |
 |---|---|
-| `[panel]` | Position, height, margin and which modules go left/center/right |
+| `[panel]` | Position, height, margin and which modules go left/center/right (`volume`, `memory`, `dim`, `system`, `battery`, `tray`, `notify`, `clock`, `power`, ...) |
 | `[theme]` | Accent colour, background, text colours, font, and the GTK theme / dark preference / icon theme / font published through XSETTINGS |
 | `[launcher]` | Global hotkey and window size |
 | `[desktop]` | Wallpaper image or gradient colours; icons, icon size, Home and Trash toggles |

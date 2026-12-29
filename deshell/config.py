@@ -23,13 +23,16 @@ class PanelConfig:
     position: str = "top"  # "top" or "bottom"
     height: int = 34
     margin: int = 0  # outer gap; 0 means edge to edge
-    # 2 added the system monitor and the notification centre to the right side
-    modules_version: int = 2
+    # 2 added the memory indicator; 3 added the dim / low-power toggle;
+    # 4 added the system monitor and the notification centre
+    modules_version: int = 4
     left: list[str] = field(default_factory=lambda: ["launcher", "workspaces"])
     center: list[str] = field(default_factory=lambda: ["tasklist"])
     right: list[str] = field(
         default_factory=lambda: [
             "volume",
+            "memory",
+            "dim",
             "system",
             "battery",
             "tray",
@@ -157,10 +160,10 @@ DEFAULT_TOML = """\
 position = "top"      # "top" or "bottom"
 height = 34
 margin = 0
-modules_version = 2
+modules_version = 4
 left = ["launcher", "workspaces"]
 center = ["tasklist"]
-right = ["volume", "system", "battery", "tray", "notify", "clock", "power"]
+right = ["volume", "memory", "dim", "system", "battery", "tray", "notify", "clock", "power"]
 
 [theme]
 accent = "#7aa2f7"
@@ -275,6 +278,8 @@ def load_config(path: str | os.PathLike | None = None) -> ShellConfig:
     target = Path(path) if path else DEFAULT_PATH
     cfg = ShellConfig()
     old_panel = False
+    old_dim = False
+    old_system = False
 
     if target.exists():
         try:
@@ -289,6 +294,12 @@ def load_config(path: str | os.PathLike | None = None) -> ShellConfig:
             old_panel = isinstance(panel_data, dict) and (
                 not isinstance(version, int) or version < 2
             )
+            old_dim = isinstance(panel_data, dict) and (
+                not isinstance(version, int) or version < 3
+            )
+            old_system = isinstance(panel_data, dict) and (
+                not isinstance(version, int) or version < 4
+            )
             _merge(cfg, loaded)
         except (OSError, tomllib.TOMLDecodeError) as exc:
             log.error("could not read %s: %s (using defaults)", target, exc)
@@ -300,24 +311,40 @@ def load_config(path: str | os.PathLike | None = None) -> ShellConfig:
         except OSError as exc:
             log.warning("could not write default config to %s: %s", target, exc)
 
-    # Configs written before 0.2.0 have neither the system monitor nor the
-    # notification centre on the panel. Add them once, without forcing them
-    # back later if the user removes them.
-    if old_panel:
+    # Configs written before the memory indicator existed gain it once, next
+    # to volume, without forcing it back later if the user removes it.
+    if old_panel and "memory" not in cfg.panel.right:
         right = list(cfg.panel.right)
-        if "system" not in right:
-            position = right.index("volume") + 1 if "volume" in right else len(right)
-            right.insert(position, "system")
-        if "notify" not in right:
-            if "clock" in right:
-                position = right.index("clock")
-            elif "tray" in right:
-                position = right.index("tray") + 1
-            else:
-                position = len(right)
-            right.insert(position, "notify")
+        position = right.index("volume") + 1 if "volume" in right else len(right)
+        right.insert(position, "memory")
         cfg.panel.right = right
-    cfg.panel.modules_version = 2
+    # Configs written before the dim / low-power toggle existed gain it once,
+    # after memory (or volume).
+    if old_dim and "dim" not in cfg.panel.right:
+        right = list(cfg.panel.right)
+        if "memory" in right:
+            position = right.index("memory") + 1
+        elif "volume" in right:
+            position = right.index("volume") + 1
+        else:
+            position = len(right)
+        right.insert(position, "dim")
+        cfg.panel.right = right
+    # Configs written before 0.2.0 have neither the system monitor nor the
+    # notification centre on the panel. Add them once.
+    if old_system:
+        right = list(cfg.panel.right)
+        for name, after in (("system", "dim"), ("notify", "tray")):
+            if name in right:
+                continue
+            if after in right:
+                right.insert(right.index(after) + 1, name)
+            elif "memory" in right:
+                right.insert(right.index("memory") + 1, name)
+            else:
+                right.append(name)
+        cfg.panel.right = right
+    cfg.panel.modules_version = 4
 
     _validate(cfg)
     return cfg

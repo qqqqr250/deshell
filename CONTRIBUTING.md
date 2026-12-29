@@ -15,12 +15,12 @@ A piped install downloads the source tarball. `DESHELL_REF` selects a branch
 or tag; the default is `main`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.0/install.sh \
+curl -fsSL https://raw.githubusercontent.com/qqqqr250/deshell/v0.2.1/install.sh \
   | DESHELL_REF=main bash
 ```
 
 Manual copies work too: download a
-[tarball](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.2.0.tar.gz)
+[tarball](https://github.com/qqqqr250/deshell/archive/refs/tags/v0.2.1.tar.gz)
 or `git clone https://github.com/qqqqr250/deshell.git`.
 
 ## Try it without touching your session
@@ -72,23 +72,30 @@ colour parsing and CSS generation, accelerator parsing, launcher match
 ranking, battery sysfs parsing, volume formatting, logind argument handling,
 notification parsing/timeouts, tray selection naming, XDG autostart parsing
 and field-code expansion, the freedesktop trash helper, the Do Not Disturb
-flag, `/proc` and `/sys` system monitor parsing, and the XSETTINGS wire
-format.
+and Dim flag files, `/proc` and `/sys` system monitor parsing, the XSETTINGS
+wire format, memory/zram parsing and pressure levels, network mode detection
+and launcher ordering, and the command palette's availability rules and
+argument building.
 
 ## Source layout
 
 ```
 install.sh            user-level installer (no sudo, no pip)
 CHANGELOG.md          release notes
-.github/              issue and pull request templates
+.github/              issue templates, pull request template, test workflow
 deshell/
-├── __main__.py        entry point and CLI (--lock, --dnd, --screenshot)
+├── __main__.py        entry point and CLI (--lock, --dnd, --dim, --screenshot)
 ├── app.py             wiring: display, theme, surfaces, session services
 ├── config.py          defaults, TOML merge, validation, migration
 ├── theme.py           CSS generation, colour helpers
 ├── x11.py             ctypes Xlib: struts, atoms and EWMH client messages
 ├── hotkeys.py         XGrabKey on a private connection + GLib bridge
-├── launcher.py        app grid, ranking search, recent apps, categories
+├── launcher.py        app grid, ranking search, recent apps, categories,
+│                      `>` command palette, network-aware ordering
+├── commands.py        command palette table and argument building
+├── netmode.py         online / weak / offline detection and ordering
+├── lowpower.py        Dim / Low-Power flag file
+├── meminfo.py         /proc/meminfo, zram and per-process RSS readers
 ├── desktop.py         wallpaper / gradient surface
 ├── desktop_icons.py   desktop icons and the right-click desktop menu
 ├── trash.py           freedesktop.org trash helper
@@ -116,7 +123,7 @@ deshell/
     ├── panel.py       dock window, layout, strut application
     ├── popup.py       popup surface below the panel
     └── modules/       clock, workspaces, tasklist, launcher, volume,
-                       battery, tray, power, system, notify
+                       memory, dim, battery, tray, power, system, notify
 tools/
 ├── shot.py            root-window screenshot
 ├── tray_client.py     Gtk.StatusIcon tray client for testing
@@ -183,6 +190,23 @@ docs/screenshots/      README images
   / `NotShowIn` (for `XDG_CURRENT_DESKTOP=deshell`), `TryExec`, user overrides
   and `X-GNOME-Autostart-Delay`. `autostart = false` in `[session]` turns it
   off.
+- **Dim / Low-Power mode** is a flag file (`~/.config/moth/dim`, override with
+  `MOTH_DIM_FILE`). The panel pill, `deshell --dim`, `>dim` and MOTH OS's
+  `mothctl dim` all read and write the same file. While it is on, the panel
+  gets the `dim` style class and the memory indicator polls `/proc` only
+  every 30 seconds instead of every 5.
+- **Command palette** entries live in `commands.py`. Built-in actions
+  (`lock`, `dnd`, `shot`, `dim`, `ram`) run deshell itself; the `mothctl` /
+  `moth-settings` actions are filtered out by `commands.available()` when
+  those programs are missing, so the palette stays meaningful on any desktop.
+  `>ram` first opens the memory popup through `Launcher.on_ram` and only
+  falls back to `mothctl mem show` when no memory module is on the panel.
+- **Network mode** (`netmode.py`) reads `/proc/net/route` and
+  `/proc/net/wireless`: no default route means `offline` (online-only apps
+  hidden, local tools first), a weak wireless-only default route means
+  `weak` (online apps moved to the end). If `/proc/net/route` cannot be read
+  the launcher stays `online` so it never hides applications on non-Linux
+  hosts or in tests.
 
 ## Releasing
 
