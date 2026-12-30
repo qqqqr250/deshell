@@ -19,7 +19,7 @@ another WM and only needs an X11 session.
 
 | | |
 |---|---|
-| **Panel** | Top or bottom bar with workspaces, a taskbar, a clock and modules (volume, memory, dim, system monitor, battery, tray, notification bell, clock, power) |
+| **Panel** | Top or bottom bar with workspaces, a taskbar, a clock and modules (volume, memory, dim, system monitor, network, battery, tray, notification bell, clock, power) |
 | **Launcher** | Opens on `Super+Space` with ranked search, recently used apps, category chips, a `>` command palette, a per-tile menu (Launch / Hide from Launcher) and network-aware ordering (offline hides online-only apps) |
 | **Dim mode** | Low-glare panel palette and slower background polling: `dim` pill on the panel, `deshell --dim`, `>dim` |
 | **Memory** | RAM and zram compression indicator with pressure colours, top memory processes and a Free Page Cache button |
@@ -123,7 +123,7 @@ Settings live in `~/.config/deshell/config.toml`, created on first run.
 
 | Section | Controls |
 |---|---|
-| `[panel]` | Position, height, margin and which modules go left/center/right (`volume`, `memory`, `dim`, `system`, `battery`, `tray`, `notify`, `clock`, `power`, ...) |
+| `[panel]` | Position, height, margin and which modules go left/center/right (`volume`, `memory`, `dim`, `system`, `net`, `battery`, `tray`, `notify`, `clock`, `power`, ...) |
 | `[theme]` | Accent colour, background, text colours, font, and the GTK theme / dark preference / icon theme / font published through XSETTINGS |
 | `[launcher]` | Global hotkey and window size |
 | `[desktop]` | Wallpaper image or gradient colours; icons, icon size, Home and Trash toggles |

@@ -69,7 +69,7 @@ class ConfigTests(unittest.TestCase):
     def test_desktop_environment_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = load_config(Path(tmp) / "config.toml")
-            self.assertEqual(cfg.panel.modules_version, 4)
+            self.assertEqual(cfg.panel.modules_version, 5)
             self.assertEqual(
                 cfg.panel.right,
                 [
@@ -77,6 +77,7 @@ class ConfigTests(unittest.TestCase):
                     "memory",
                     "dim",
                     "system",
+                    "net",
                     "battery",
                     "tray",
                     "notify",
@@ -136,6 +137,7 @@ class ConfigTests(unittest.TestCase):
                     "memory",
                     "dim",
                     "system",
+                    "net",
                     "battery",
                     "tray",
                     "notify",
@@ -143,7 +145,7 @@ class ConfigTests(unittest.TestCase):
                     "power",
                 ],
             )
-            self.assertEqual(cfg.panel.modules_version, 4)
+            self.assertEqual(cfg.panel.modules_version, 5)
             # A config written by 0.2.0 (modules_version = 2) only gains the
             # modules introduced since then (dim, and system/notify if absent).
             path.write_text(
@@ -158,6 +160,7 @@ class ConfigTests(unittest.TestCase):
                     "volume",
                     "dim",
                     "system",
+                    "net",
                     "battery",
                     "tray",
                     "notify",
@@ -165,9 +168,31 @@ class ConfigTests(unittest.TestCase):
                     "power",
                 ],
             )
+            # A config written before 0.2.2 gains the network indicator once,
+            # right after the system monitor.
+            path.write_text(
+                '[panel]\nmodules_version = 4\n'
+                'right = ["volume", "system", "battery", "tray", "notify", "clock", "power"]\n',
+                encoding="utf-8",
+            )
+            cfg = load_config(path)
+            self.assertEqual(
+                cfg.panel.right,
+                [
+                    "volume",
+                    "system",
+                    "net",
+                    "battery",
+                    "tray",
+                    "notify",
+                    "clock",
+                    "power",
+                ],
+            )
+            self.assertEqual(cfg.panel.modules_version, 5)
             # Once migrated, a user who removes a module keeps it removed.
             path.write_text(
-                '[panel]\nmodules_version = 4\nright = ["clock"]\n',
+                '[panel]\nmodules_version = 5\nright = ["clock"]\n',
                 encoding="utf-8",
             )
             cfg = load_config(path)

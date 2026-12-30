@@ -4,6 +4,22 @@ All notable changes to deshell are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-31
+
+### Added
+
+- **Network indicator** (panel module `net`): shows the active Wi-Fi SSID,
+  `Wired`, or `OFFLINE`. Clicking opens a popup with the NetworkManager device
+  summary and buttons for Network settings (`moth-settings wifi` when
+  installed) and the `nmtui` text interface. When `nmcli` is unavailable the
+  indicator falls back to the kernel routing table (`netmode.detect_mode`).
+- `netmode.py` now parses `nmcli -t device status` (backslash-escaped terse
+  fields), summarises connected Wi-Fi/wired/other devices and shortens long
+  SSIDs for the panel.
+- `modules_version = 5` panel config: older configs gain `net` once after
+  `system`; the new default right side is `volume`, `memory`, `dim`, `system`,
+  `net`, `battery`, `tray`, `notify`, `clock`, `power`.
+
 ## [0.2.1] - 2026-12-29
 
 Brings back the remaining reusable modules from the MOTH OS build, made to

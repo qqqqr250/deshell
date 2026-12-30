@@ -91,6 +91,54 @@ class NetModeTests(unittest.TestCase):
             netmode.entry_flags("z.desktop", [], "w3m"), (False, True)
         )
 
+    def test_parse_nmcli_devices(self) -> None:
+        text = "\n".join(
+            [
+                "wlan0:wifi:connected:My\\:Net",
+                "eth0:ethernet:disconnected:",
+                "p2p-dev-wlan0:wifi-p2p:disconnected:",
+                "lo:loopback:connected (externally):lo",
+            ]
+        )
+        devices = netmode.parse_nmcli_devices(text)
+        self.assertEqual(len(devices), 4)
+        self.assertEqual(devices[0]["connection"], "My:Net")
+        self.assertEqual(devices[1]["state"], "disconnected")
+
+    def test_summarize_devices(self) -> None:
+        wifi = {
+            "device": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Home",
+        }
+        eth = {
+            "device": "eth0",
+            "type": "ethernet",
+            "state": "connected",
+            "connection": "Wired connection 1",
+        }
+        self.assertEqual(
+            netmode.summarize_devices([wifi, eth]),
+            ("wifi", "Home", "wlan0: Home"),
+        )
+        self.assertEqual(
+            netmode.summarize_devices([eth]),
+            ("wired", "Wired", "eth0: Wired connection 1"),
+        )
+        self.assertEqual(netmode.summarize_devices([])[0], "offline")
+        disconnected = dict(wifi, state="disconnected")
+        self.assertEqual(
+            netmode.summarize_devices([disconnected])[0], "offline"
+        )
+
+    def test_indicator_text(self) -> None:
+        self.assertEqual(netmode.indicator_text("Home"), "Home")
+        long_name = netmode.indicator_text("A very long network name")
+        self.assertLessEqual(len(long_name), 14)
+        self.assertTrue(long_name.endswith("…"))
+
+
 
 if __name__ == "__main__":
     unittest.main()
